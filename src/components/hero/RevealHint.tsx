@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { clamp01, revealMotion, useRevealFlags } from "@/lib/reveal";
+import { arcProgressFromPoint, clamp01, revealMotion, useRevealFlags } from "@/lib/reveal";
 
 /*
  * The "DRAG TO REVEAL" arc on the right of the frame, as in the reference:
@@ -26,6 +26,51 @@ export function RevealHint() {
   const introDone = useRevealFlags((s) => s.introDone);
   const reducedMotion = useRevealFlags((s) => s.reducedMotion);
 
+  const setProgressFromPointer = (e: React.PointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = ((e.clientX - rect.left) / rect.width) * 96;
+    const y = ((e.clientY - rect.top) / rect.height) * 160;
+    revealMotion.target = arcProgressFromPoint(x, y);
+  };
+
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return;
+    revealMotion.userInteracted = true;
+    revealMotion.dragging = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setProgressFromPointer(e);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!revealMotion.dragging) return;
+    setProgressFromPointer(e);
+  };
+
+  const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    revealMotion.dragging = false;
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    const step = e.shiftKey ? 0.1 : 0.04;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      revealMotion.target = clamp01(revealMotion.target + step);
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      revealMotion.target = clamp01(revealMotion.target - step);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      revealMotion.target = 0;
+    } else if (e.key === "End") {
+      e.preventDefault();
+      revealMotion.target = 1;
+    }
+  };
+
   // Knob follows the reveal progress with a light rAF loop.
   useEffect(() => {
     let raf = 0;
@@ -35,47 +80,13 @@ export function RevealHint() {
       if (knobRef.current) {
         knobRef.current.setAttribute("cx", pt.x.toFixed(2));
         knobRef.current.setAttribute("cy", pt.y.toFixed(2));
+        knobRef.current.parentElement?.setAttribute("aria-valuenow", String(Math.round(p * 100)));
       }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
-
-  // Dragging the knob scrubs the reveal.
-  useEffect(() => {
-    const el = knobRef.current?.parentElement;
-    if (!el) return;
-    let dragging = false;
-    let startX = 0;
-    let startTarget = 0;
-    const down = (e: PointerEvent) => {
-      dragging = true;
-      startX = e.clientX;
-      startTarget = revealMotion.target;
-      revealMotion.userInteracted = true;
-      el.setPointerCapture(e.pointerId);
-    };
-    const move = (e: PointerEvent) => {
-      if (!dragging) return;
-      revealMotion.target = clamp01(startTarget + (e.clientX - startX) / 220);
-    };
-    const up = () => {
-      dragging = false;
-    };
-    el.addEventListener("pointerdown", down);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    return () => {
-      el.removeEventListener("pointerdown", down);
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
-    };
-  }, []);
-
-  if (revealed) return null;
 
   return (
     <div
@@ -84,7 +95,7 @@ export function RevealHint() {
     >
       <div className="flex items-center gap-4">
         <p className="text-[9px] font-medium uppercase tracking-[0.34em] text-foreground/70 md:text-[10px]">
-          {reducedMotion ? "Tap to reveal" : "Drag to reveal"}
+          {revealed ? "Drag to cover" : reducedMotion ? "Drag to reveal" : "Drag to reveal"}
         </p>
         <svg
           width="96"
@@ -98,6 +109,12 @@ export function RevealHint() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={0}
+          tabIndex={0}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onKeyDown={onKeyDown}
         >
           <path
             d={`M ${arcStart.x.toFixed(2)} ${arcStart.y.toFixed(2)} A ${R} ${R} 0 0 1 ${arcEnd.x.toFixed(2)} ${arcEnd.y.toFixed(2)}`}
@@ -121,6 +138,7 @@ export function RevealHint() {
               />
             );
           })}
+          <circle r="16" className="fill-transparent" />
           <circle ref={knobRef} r="5" className="fill-foreground" />
         </svg>
       </div>

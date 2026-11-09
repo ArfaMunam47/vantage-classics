@@ -4,6 +4,7 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   type BufferAttribute,
+  type Group,
 } from "three";
 import { peelWeight, revealMotion } from "@/lib/reveal";
 
@@ -61,6 +62,7 @@ function drapeHeight(x: number, z: number) {
 }
 
 export function CarCover() {
+  const group = useRef<Group>(null);
   const geometry = useMemo(() => {
     const geo = new BufferGeometry();
     const positions: number[] = [];
@@ -101,6 +103,8 @@ export function CarCover() {
 
   useFrame(() => {
     const p = revealMotion.value;
+    const cover = group.current;
+    if (cover) cover.visible = p < 0.999;
     const pos = geometry.getAttribute("position") as BufferAttribute;
     const arr = pos.array as Float32Array;
     const { xs, ys, zs } = base;
@@ -131,21 +135,18 @@ export function CarCover() {
   });
 
   return (
-    <mesh
-      geometry={geometry}
-      castShadow
-      receiveShadow
-      visible={revealMotion.value < 0.999}
-    >
-      <meshPhysicalMaterial
-        color="#cfccc4"
-        roughness={0.94}
-        metalness={0}
-        sheen={0.55}
-        sheenRoughness={0.7}
-        sheenColor="#e8e5de"
-        side={2}
-      />
-    </mesh>
+    <group ref={group}>
+      <mesh geometry={geometry} castShadow receiveShadow>
+        <meshPhysicalMaterial
+          color="#cfccc4"
+          roughness={0.94}
+          metalness={0}
+          sheen={0.55}
+          sheenRoughness={0.7}
+          sheenColor="#e8e5de"
+          side={2}
+        />
+      </mesh>
+    </group>
   );
 }

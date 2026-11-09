@@ -1,6 +1,12 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ACESFilmicToneMapping, MathUtils, type Camera } from "three";
+import {
+  ACESFilmicToneMapping,
+  CatmullRomCurve3,
+  MathUtils,
+  Vector3,
+  type Camera,
+} from "three";
 import {
   clamp01,
   revealMotion,
@@ -31,26 +37,23 @@ const CAMERA_TARGETS: [number, number, number][] = [
   [0.3, 0.62, 0.6],
 ];
 
-function sampleKeys(keys: [number, number, number][], t: number, out: number[]) {
-  const n = keys.length - 1;
-  const f = Math.min(n, Math.max(0, t * n));
-  const i = Math.min(n - 1, Math.floor(f));
-  const k = f - i;
-  // Catmull-Rom style smooth blend between keyframes
-    const e = k * k * (3 - 2 * k);
-    for (let a = 0; a < 3; a++) {
-      out[a] = MathUtils.lerp(
-        keys[i]![a]!,
-        keys[i + 1]![a]!,
-        e,
-      );
-    }
-}
+const cameraCurve = new CatmullRomCurve3(
+  CAMERA_PATH.map((point) => new Vector3(...point)),
+  false,
+  "catmullrom",
+  0.35,
+);
+const targetCurve = new CatmullRomCurve3(
+  CAMERA_TARGETS.map((point) => new Vector3(...point)),
+  false,
+  "catmullrom",
+  0.35,
+);
 
 function CameraRig() {
   const { camera, size } = useThree();
-  const pos = useRef<number[]>([0, 0, 0]);
-  const target = useRef<number[]>([0, 0, 0]);
+  const pos = useRef(new Vector3());
+  const target = useRef(new Vector3());
   const parallax = useRef({ x: 0, y: 0 });
   const revealed = useRevealFlags((s) => s.revealed);
 
@@ -60,11 +63,12 @@ function CameraRig() {
     revealMotion.value = MathUtils.damp(
       revealMotion.value,
       revealMotion.target,
-      3.2,
+      7.5,
       dt,
     );
-    if (revealMotion.value > 0.995 && !useRevealFlags.getState().revealed) {
-      useRevealFlags.getState().setRevealed(true);
+    const complete = revealMotion.value > 0.995;
+    if (complete !== useRevealFlags.getState().revealed) {
+      useRevealFlags.getState().setRevealed(complete);
     }
 
     const p = smoothstep(revealMotion.value);
@@ -72,8 +76,8 @@ function CameraRig() {
     const wide = size.width / size.height < 0.85;
     const distance = wide ? 1.38 : 1;
 
-    sampleKeys(CAMERA_PATH, p, pos.current);
-    sampleKeys(CAMERA_TARGETS, p, target.current);
+    cameraCurve.getPointAt(p, pos.current);
+    targetCurve.getPointAt(p, target.current);
 
     // Calm idle drift + gentle parallax, kept subtle to stay cinematic
     const swayX = Math.sin(t * 0.16) * 0.14;
@@ -84,14 +88,14 @@ function CameraRig() {
 
     const cam = camera as Camera;
     cam.position.set(
-      pos.current[0]! * distance + swayX + parallax.current.x * parallaxScale,
-      pos.current[1]! * distance + swayY - parallax.current.y * parallaxScale * 0.5,
-      pos.current[2]! * distance,
+      pos.current.x * distance + swayX + parallax.current.x * parallaxScale,
+      pos.current.y * distance + swayY - parallax.current.y * parallaxScale * 0.5,
+      pos.current.z * distance,
     );
     cam.lookAt(
-      target.current[0]! - parallax.current.x * 0.25,
-      target.current[1]! + parallax.current.y * 0.15,
-      target.current[2]!,
+      target.current.x - parallax.current.x * 0.25,
+      target.current.y + parallax.current.y * 0.15,
+      target.current.z,
     );
   });
 
@@ -121,31 +125,6 @@ export default function HeroExperience({
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [setReducedMotion]);
-
-  // Auto cinematic reveal: if the visitor never drags, the film plays itself.
-  useEffect(() => {
-    if (reducedMotion) return;
-    let tween: { kill: () => void } | null = null;
-    let raf = 0;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      if (cancelled || revealMotion.userInteracted || revealMotion.target > 0) return;
-      void import("gsap").then(({ gsap }) => {
-        if (cancelled) return;
-        tween = gsap.to(revealMotion, {
-          target: 1,
-          duration: 5.4,
-          ease: "power2.inOut",
-        });
-      });
-    }, 6800);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      cancelAnimationFrame(raf);
-      tween?.kill();
-    };
-  }, [reducedMotion]);
 
   // Intro fade: let the studio emerge from black shortly after mount.
   useEffect(() => {
