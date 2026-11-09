@@ -20,7 +20,22 @@ export const revealMotion = {
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Smoothstep easing used by the camera path and cloth. */
+/** Converts a point on the visible right-hand arc into scrub progress. */
+export function arcProgressFromPoint(x: number, y: number) {
+  const angle = (Math.atan2(y - 80, x - 6) * 180) / Math.PI;
+  return clamp01((angle + 68) / 136);
+}
+
+/** Releases the front of the fitted cover first, then advances toward the rear. */
+export function peelWeight(progress: number, depth: number) {
+  const p = clamp01(progress);
+  if (p === 0) return 0;
+  if (p >= 0.995) return 1;
+  const x = clamp01((p - clamp01(depth)) / 0.14);
+  return x * x * (3 - 2 * x);
+}
+
+/** Smoothstep easing shared by reveal visuals. */
 export const smoothstep = (v: number) => {
   const x = clamp01(v);
   return x * x * (3 - 2 * x);
