@@ -30,8 +30,9 @@ export function arcProgressFromPoint(x: number, y: number) {
 export function peelWeight(progress: number, depth: number) {
   const p = clamp01(progress);
   if (p === 0) return 0;
-  if (p >= 0.995) return 1;
-  const x = clamp01((p - clamp01(depth)) / 0.14);
+  const start = clamp01(depth) * 0.9;
+  const end = Math.min(1, start + 0.16);
+  const x = clamp01((p - start) / (end - start));
   return x * x * (3 - 2 * x);
 }
 
