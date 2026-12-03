@@ -12,8 +12,6 @@ export const revealMotion = {
   /** Target progress the scene damps toward. Drags and tweens write here. */
   target: 0,
   dragging: false,
-  /** True once the visitor has interacted — cancels the auto reveal. */
-  userInteracted: false,
   /** Normalized pointer position (-1..1) for camera parallax. */
   parallax: { x: 0, y: 0 },
 };
@@ -24,16 +22,6 @@ export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export function arcProgressFromPoint(x: number, y: number) {
   const angle = (Math.atan2(y - 80, x - 6) * 180) / Math.PI;
   return clamp01((angle + 68) / 136);
-}
-
-/** Releases the front of the fitted cover first, then advances toward the rear. */
-export function peelWeight(progress: number, depth: number) {
-  const p = clamp01(progress);
-  if (p === 0) return 0;
-  const start = clamp01(depth) * 0.9;
-  const end = Math.min(1, start + 0.16);
-  const x = clamp01((p - start) / (end - start));
-  return x * x * (3 - 2 * x);
 }
 
 /** Smoothstep easing shared by reveal visuals. */

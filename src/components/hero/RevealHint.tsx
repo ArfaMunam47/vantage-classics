@@ -24,7 +24,6 @@ export function RevealHint() {
   const knobRef = useRef<SVGCircleElement>(null);
   const revealed = useRevealFlags((s) => s.revealed);
   const introDone = useRevealFlags((s) => s.introDone);
-  const reducedMotion = useRevealFlags((s) => s.reducedMotion);
 
   const setProgressFromPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -95,7 +94,7 @@ export function RevealHint() {
     >
       <div className="flex items-center gap-4">
         <p className="text-[9px] font-medium uppercase tracking-[0.34em] text-foreground/70 md:text-[10px]">
-          {revealed ? "Drag to cover" : reducedMotion ? "Drag to reveal" : "Drag to reveal"}
+          {revealed ? "Drag to cover" : "Drag to reveal"}
         </p>
         <svg
           width="96"

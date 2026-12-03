@@ -2,9 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ACESFilmicToneMapping,
-  CatmullRomCurve3,
   MathUtils,
-  Vector3,
   type Camera,
 } from "three";
 import {
@@ -17,43 +15,13 @@ import { StudioEnvironment } from "./StudioEnvironment";
 import { CarModel } from "./CarModel";
 import { CarCover } from "./CarCover";
 
-/** Camera path: front-left elevated -> low rear-left -> full sweep -> low front-right hero. */
-const CAMERA_PATH: [number, number, number][] = [
-  [5.6, 1.95, 6.3],
-  [6.35, 1.3, 1.1],
-  [5.0, 0.95, -5.0],
-  [0.4, 0.85, -7.5],
-  [-5.9, 0.9, -4.6],
-  [-6.3, 0.95, 3.0],
-  [-4.9, 0.85, 6.1],
-];
-const CAMERA_TARGETS: [number, number, number][] = [
-  [0, 0.9, 0],
-  [0.1, 0.8, 0],
-  [0, 0.72, -0.9],
-  [0, 0.72, -1.0],
-  [0.1, 0.68, -0.4],
-  [0.25, 0.65, 0.3],
-  [0.3, 0.62, 0.6],
-];
-
-const cameraCurve = new CatmullRomCurve3(
-  CAMERA_PATH.map((point) => new Vector3(...point)),
-  false,
-  "catmullrom",
-  0.35,
-);
-const targetCurve = new CatmullRomCurve3(
-  CAMERA_TARGETS.map((point) => new Vector3(...point)),
-  false,
-  "catmullrom",
-  0.35,
-);
+const CAMERA_START = [5.6, 1.95, 6.3] as const;
+const CAMERA_END = [5.0, 1.65, 6.15] as const;
+const TARGET_START = [0, 0.9, 0] as const;
+const TARGET_END = [0, 0.78, -0.35] as const;
 
 function CameraRig() {
   const { camera, size } = useThree();
-  const pos = useRef(new Vector3());
-  const target = useRef(new Vector3());
   const parallax = useRef({ x: 0, y: 0 });
   const revealed = useRevealFlags((s) => s.revealed);
 
@@ -71,13 +39,12 @@ function CameraRig() {
       useRevealFlags.getState().setRevealed(complete);
     }
 
+    const reducedMotion = useRevealFlags.getState().reducedMotion;
+    if (reducedMotion) revealMotion.value = revealMotion.target;
     const p = smoothstep(revealMotion.value);
     const t = state.clock.elapsedTime;
     const wide = size.width / size.height < 0.85;
     const distance = wide ? 1.38 : 1;
-
-    cameraCurve.getPointAt(p, pos.current);
-    targetCurve.getPointAt(p, target.current);
 
     // Calm idle drift + gentle parallax, kept subtle to stay cinematic
     const swayX = Math.sin(t * 0.16) * 0.14;
@@ -88,14 +55,14 @@ function CameraRig() {
 
     const cam = camera as Camera;
     cam.position.set(
-      pos.current.x * distance + swayX + parallax.current.x * parallaxScale,
-      pos.current.y * distance + swayY - parallax.current.y * parallaxScale * 0.5,
-      pos.current.z * distance,
+      MathUtils.lerp(CAMERA_START[0], CAMERA_END[0], p) * distance + swayX + parallax.current.x * parallaxScale,
+      MathUtils.lerp(CAMERA_START[1], CAMERA_END[1], p) * distance + swayY - parallax.current.y * parallaxScale * 0.5,
+      MathUtils.lerp(CAMERA_START[2], CAMERA_END[2], p) * distance,
     );
     cam.lookAt(
-      target.current.x - parallax.current.x * 0.25,
-      target.current.y + parallax.current.y * 0.15,
-      target.current.z,
+      MathUtils.lerp(TARGET_START[0], TARGET_END[0], p) - parallax.current.x * 0.25,
+      MathUtils.lerp(TARGET_START[1], TARGET_END[1], p) + parallax.current.y * 0.15,
+      MathUtils.lerp(TARGET_START[2], TARGET_END[2], p),
     );
   });
 

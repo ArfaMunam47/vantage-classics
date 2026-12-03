@@ -104,7 +104,11 @@ export function CarCover() {
   useFrame(() => {
     const p = revealMotion.value;
     const cover = group.current;
-    if (cover) cover.visible = p < 0.999;
+    if (cover) {
+      cover.visible = p < 0.999;
+      cover.position.set(-2.25 * p, 1.12 * p, -2.65 * p);
+      cover.rotation.set(0.16 * p, -0.08 * p, 0.22 * p);
+    }
     const pos = geometry.getAttribute("position") as BufferAttribute;
     const arr = pos.array as Float32Array;
     const { xs, ys, zs } = base;
@@ -113,21 +117,13 @@ export function CarCover() {
       const x0 = xs[i / 3] ?? 0;
       const y0 = ys[i / 3] ?? 0;
       const z0 = zs[i / 3] ?? 0;
-      const depth = clamp((Z_MAX - z0) / (Z_MAX - Z_MIN), 0, 1);
-      const released = peelWeight(p, depth);
-
-      // A quiet broad ripple follows the moving edge; folds stay small and
-      // gather in the released part instead of inflating the whole sheet.
-      const fold = Math.sin((x0 + z0 * 0.22) * 7 + p * 8) * 0.035;
-      const gather = Math.sin((x0 - z0 * 0.15) * 11 + p * 5) * 0.018;
-      const foldLine = Math.exp(-Math.pow((p - depth) / 0.13, 2));
-
-      arr[i] = x0 - 3.8 * p * released;
-      arr[i + 1] = Math.max(
-        0.018,
-        y0 + released * (0.35 + fold + gather) + foldLine * 0.12,
-      );
-      arr[i + 2] = z0 - 2.7 * p * released;
+      // The mesh travels as one continuous sheet; only restrained folds
+      // tighten with the pull instead of stretching vertices apart.
+      const fold = Math.sin(x0 * 7 + z0 * 0.55) * 0.018;
+      const tension = Math.sin(z0 * 2.1 - p * 2.5) * Math.sin(x0 * 4.2) * 0.025 * p;
+      arr[i] = x0;
+      arr[i + 1] = Math.max(0.018, y0 + fold + tension);
+      arr[i + 2] = z0;
     }
 
     pos.needsUpdate = true;
