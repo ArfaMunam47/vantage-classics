@@ -9,7 +9,7 @@ import { create } from "zustand";
 export const revealMotion = {
   /** Smoothed reveal progress, 0 (covered) .. 1 (fully revealed). */
   value: 0,
-  /** Target progress the scene damps toward. Drags and tweens write here. */
+  /** Target progress the scene tracks; the arc handle writes here. */
   target: 0,
   dragging: false,
   /** Normalized pointer position (-1..1) for camera parallax. */
