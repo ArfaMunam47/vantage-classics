@@ -9,7 +9,7 @@ const HeroExperience = lazy(() => import("./HeroExperience"));
 
 /**
  * Full-viewport cinematic stage: 3D studio beneath, editorial overlays on
- * top, and a drag layer that scrubs the reveal. Everything three-related
+ * top, and an arc handle that scrubs the reveal. Everything three-related
  * lives behind the lazy boundary; SSR only ever sees this static shell.
  */
 export default function HeroStage() {

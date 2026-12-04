@@ -35,7 +35,6 @@ export function RevealHint() {
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
-    revealMotion.userInteracted = true;
     revealMotion.dragging = true;
     e.currentTarget.setPointerCapture(e.pointerId);
     setProgressFromPointer(e);

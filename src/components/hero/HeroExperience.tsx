@@ -30,7 +30,7 @@ function CameraRig() {
     const reducedMotion = useRevealFlags.getState().reducedMotion;
     revealMotion.value = reducedMotion
       ? revealMotion.target
-      : MathUtils.damp(revealMotion.value, revealMotion.target, 7.5, dt);
+      : MathUtils.damp(revealMotion.value, revealMotion.target, 14, dt);
     const complete = revealMotion.value > 0.995;
     if (complete !== useRevealFlags.getState().revealed) {
       useRevealFlags.getState().setRevealed(complete);
@@ -77,7 +77,6 @@ export default function HeroExperience({
   onSceneReady?: () => void;
 }) {
   const setReducedMotion = useRevealFlags((s) => s.setReducedMotion);
-  const reducedMotion = useRevealFlags((s) => s.reducedMotion);
   const setIntroDone = useRevealFlags((s) => s.setIntroDone);
 
   useEffect(() => {

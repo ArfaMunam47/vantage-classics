@@ -3,18 +3,20 @@ import { useFrame } from "@react-three/fiber";
 import {
   BufferGeometry,
   Float32BufferAttribute,
+  Raycaster,
   type BufferAttribute,
   type Group,
+  Vector3,
 } from "three";
-import { peelWeight, revealMotion } from "@/lib/reveal";
+import { revealMotion } from "@/lib/reveal";
+import { useGLTF } from "@react-three/drei";
 
 /*
- * A single close-fitting sheet, shaped to the loaded fastback proportions.
- * The leading edge peels away first; the remaining cloth stays on its fitted
- * car surface until the moving fold line reaches it.
+ * One continuous fitted sheet, shaped to the loaded fastback proportions.
+ * The entire sheet glides away as one piece, with restrained folds rather
+ * than vertices being pulled apart across the car.
  */
 
-const HALF_W = 0.94;
 const SIDE_W = 1.3;
 const Z_MIN = -2.3;
 const Z_MAX = 2.48;
@@ -63,7 +65,13 @@ function drapeHeight(x: number, z: number) {
 
 export function CarCover() {
   const group = useRef<Group>(null);
+  const { scene } = useGLTF("/models/mustang-fastback.glb");
+  const raycaster = useMemo(
+    () => new Raycaster(new Vector3(0, 3.2, 0), new Vector3(0, -1, 0), 0, 4),
+    [],
+  );
   const geometry = useMemo(() => {
+    scene.updateMatrixWorld(true);
     const geo = new BufferGeometry();
     const positions: number[] = [];
     const indices: number[] = [];
@@ -71,7 +79,10 @@ export function CarCover() {
       const z = Z_MIN + ((Z_MAX - Z_MIN) * iz) / NZ;
       for (let ix = 0; ix <= NX; ix++) {
         const x = -SIDE_W + ((SIDE_W * 2) * ix) / NX;
-        positions.push(x, drapeHeight(x, z), z);
+        raycaster.ray.origin.set(x, 3.2, z);
+        const hit = raycaster.intersectObjects(scene.children, true)[0];
+        const y = hit ? hit.point.y + 0.045 : drapeHeight(x, z);
+        positions.push(x, y, z);
       }
     }
     const row = NX + 1;
@@ -85,7 +96,7 @@ export function CarCover() {
     geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
     geo.computeVertexNormals();
     return geo;
-  }, []);
+  }, [raycaster, scene]);
 
   const base = useMemo(() => {
     const pos = geometry.getAttribute("position") as BufferAttribute;
@@ -106,8 +117,8 @@ export function CarCover() {
     const cover = group.current;
     if (cover) {
       cover.visible = p < 0.999;
-      cover.position.set(-2.25 * p, 1.12 * p, -2.65 * p);
-      cover.rotation.set(0.16 * p, -0.08 * p, 0.22 * p);
+      cover.position.set(-1.8 * p, 0.2 * p, -2.35 * p);
+      cover.rotation.set(0.08 * p, -0.05 * p, 0.14 * p);
     }
     const pos = geometry.getAttribute("position") as BufferAttribute;
     const arr = pos.array as Float32Array;
