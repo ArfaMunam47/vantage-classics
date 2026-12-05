@@ -28,9 +28,12 @@ function CameraRig() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const reducedMotion = useRevealFlags.getState().reducedMotion;
-    revealMotion.value = reducedMotion
+    const damped = reducedMotion
       ? revealMotion.target
       : MathUtils.damp(revealMotion.value, revealMotion.target, 14, dt);
+    revealMotion.value = Math.abs(revealMotion.target - damped) < 0.015
+      ? revealMotion.target
+      : damped;
     const complete = revealMotion.value > 0.995;
     if (complete !== useRevealFlags.getState().revealed) {
       useRevealFlags.getState().setRevealed(complete);

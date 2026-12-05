@@ -8,7 +8,7 @@ import {
   type Group,
   Vector3,
 } from "three";
-import { revealMotion } from "@/lib/reveal";
+import { peelWeight, revealMotion } from "@/lib/reveal";
 import { useGLTF } from "@react-three/drei";
 
 /*
@@ -70,6 +70,18 @@ export function CarCover() {
     () => new Raycaster(new Vector3(0, 3.2, 0), new Vector3(0, -1, 0), 0, 4),
     [],
   );
+  const bodySurfaces = useMemo(() => {
+    const meshes: import("three").Object3D[] = [];
+    scene.traverse((object) => {
+      if (
+        object.type === "Mesh" &&
+        /^(Body_Back|Body_Top|Hood|Trunk|Glass_Car|Glass_Gaskets)$/.test(object.name)
+      ) {
+        meshes.push(object);
+      }
+    });
+    return meshes;
+  }, [scene]);
   const geometry = useMemo(() => {
     scene.updateMatrixWorld(true);
     const geo = new BufferGeometry();
@@ -80,8 +92,8 @@ export function CarCover() {
       for (let ix = 0; ix <= NX; ix++) {
         const x = -SIDE_W + ((SIDE_W * 2) * ix) / NX;
         raycaster.ray.origin.set(x, 3.2, z);
-        const hit = raycaster.intersectObjects(scene.children, true)[0];
-        const y = hit ? hit.point.y + 0.045 : drapeHeight(x, z);
+        const hit = raycaster.intersectObjects(bodySurfaces, false)[0];
+        const y = hit ? hit.point.y + 0.095 : drapeHeight(x, z);
         positions.push(x, y, z);
       }
     }
@@ -96,7 +108,7 @@ export function CarCover() {
     geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
     geo.computeVertexNormals();
     return geo;
-  }, [raycaster, scene]);
+  }, [bodySurfaces, raycaster, scene]);
 
   const base = useMemo(() => {
     const pos = geometry.getAttribute("position") as BufferAttribute;
@@ -130,11 +142,20 @@ export function CarCover() {
       const z0 = zs[i / 3] ?? 0;
       // The mesh travels as one continuous sheet; only restrained folds
       // tighten with the pull instead of stretching vertices apart.
-      const fold = Math.sin(x0 * 7 + z0 * 0.55) * 0.018;
-      const tension = Math.sin(z0 * 2.1 - p * 2.5) * Math.sin(x0 * 4.2) * 0.025 * p;
-      arr[i] = x0;
-      arr[i + 1] = Math.max(0.018, y0 + fold + tension);
-      arr[i + 2] = z0;
+      const depth = clamp((Z_MAX - z0) / (Z_MAX - Z_MIN), 0, 1);
+      const released = peelWeight(p, depth);
+      const fold =
+        Math.sin((x0 + z0 * 0.18) * 5.5) * 0.048 +
+        Math.sin(z0 * 3.5 - x0 * 2.2) * 0.025;
+      const gather =
+        Math.sin(z0 * 7 + p * 11 + x0 * 2.2) * 0.035 +
+        Math.sin(x0 * 11 - z0 * 4 + p * 8) * 0.018;
+      const foldLine = Math.exp(-Math.pow((p - depth * 0.82) / 0.12, 2));
+      const pulled = p * released;
+
+      arr[i] = x0 - 1.2 * pulled;
+      arr[i + 1] = Math.max(0.018, y0 + fold + released * (0.25 + gather) + foldLine * 0.07);
+      arr[i + 2] = z0 - 1.45 * pulled;
     }
 
     pos.needsUpdate = true;
@@ -149,7 +170,7 @@ export function CarCover() {
           roughness={0.94}
           metalness={0}
           sheen={0.55}
-          sheenRoughness={0.7}
+        sheenRoughness={0.58}
           sheenColor="#e8e5de"
           side={2}
         />

@@ -100,7 +100,7 @@ export function RevealHint() {
           height="160"
           viewBox="0 0 96 160"
           fill="none"
-          className="touch-none"
+          className="touch-none focus-visible:outline-none focus-visible:[&>circle:last-child]:stroke-foreground focus-visible:[&>circle:last-child]:stroke-2"
           data-cursor="hover"
           role="slider"
           aria-label="Reveal the car"

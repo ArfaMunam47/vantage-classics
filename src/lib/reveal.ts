@@ -24,6 +24,13 @@ export function arcProgressFromPoint(x: number, y: number) {
   return clamp01((angle + 68) / 136);
 }
 
+/** A front-to-rear release band with eased edges to avoid abrupt cloth splits. */
+export function peelWeight(progress: number, depth: number) {
+  const start = clamp01(depth) * 0.82;
+  const t = clamp01((clamp01(progress) - start) / 0.18);
+  return t * t * (3 - 2 * t);
+}
+
 /** Smoothstep easing shared by reveal visuals. */
 export const smoothstep = (v: number) => {
   const x = clamp01(v);

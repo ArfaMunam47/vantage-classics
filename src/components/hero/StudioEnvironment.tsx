@@ -1,7 +1,4 @@
-import { Lightformer, Environment, Sparkles } from "@react-three/drei";
-import type { Group } from "three";
-import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { Lightformer, Environment } from "@react-three/drei";
 
 /*
  * The dark automotive studio: charcoal angular walls, a polished wet-look
@@ -9,30 +6,6 @@ import { useFrame } from "@react-three/fiber";
  * cinematic key/rim lighting. Environment uses local Lightformers only —
  * no runtime HDR fetches.
  */
-
-function LedTube({
-  position,
-  rotation,
-  length = 9,
-}: {
-  position: [number, number, number];
-  rotation: [number, number, number];
-  length?: number;
-}) {
-  return (
-    <group position={position} rotation={rotation}>
-      <mesh>
-        <boxGeometry args={[length, 0.055, 0.055]} />
-        <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={4.2} toneMapped={false} />
-      </mesh>
-      {/* faint housing so the tube reads as a physical fixture */}
-      <mesh position={[0, -0.06, 0]}>
-        <boxGeometry args={[length + 0.3, 0.03, 0.12]} />
-        <meshStandardMaterial color="#1a1a1e" roughness={0.6} metalness={0.6} />
-      </mesh>
-    </group>
-  );
-}
 
 function ArchitecturalSlab({
   position,
@@ -50,23 +23,6 @@ function ArchitecturalSlab({
       <boxGeometry args={[1, 1, 1]} />
       <meshStandardMaterial color={shade} roughness={0.92} metalness={0.1} />
     </mesh>
-  );
-}
-
-function HaloRing() {
-  const ring = useRef<Group>(null);
-  useFrame((state) => {
-    if (ring.current) {
-      ring.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.08) * 0.02;
-    }
-  });
-  return (
-    <group ref={ring} position={[0, 1.55, -2.6]}>
-      <mesh>
-        <torusGeometry args={[3.35, 0.012, 8, 128]} />
-        <meshStandardMaterial color="#b9bcc4" emissive="#c9ccd4" emissiveIntensity={0.9} transparent opacity={0.55} toneMapped={false} />
-      </mesh>
-    </group>
   );
 }
 
@@ -103,15 +59,6 @@ export function StudioEnvironment() {
       <ArchitecturalSlab position={[-6, -0.35, 6]} rotation={[0, 0.6, 0]} scale={[7, 0.5, 4]} shade="#0a0a0d" />
       <ArchitecturalSlab position={[6.5, -0.35, 7]} rotation={[0, -0.5, 0]} scale={[7, 0.5, 4]} shade="#0a0a0d" />
 
-      {/* Diagonal white LED installations */}
-      <LedTube position={[0.4, 5.3, -1.6]} rotation={[0.12, 0.15, 0.5]} />
-      <LedTube position={[-1.1, 5.0, 2.2]} rotation={[0.08, -0.2, -0.42]} />
-      <LedTube position={[2.2, 5.7, -4.5]} rotation={[0.18, 0.3, 0.62]} length={8} />
-      <LedTube position={[-3.4, 5.9, -5.5]} rotation={[0.14, -0.28, 0.48]} length={7} />
-
-      {/* Faint halo behind the car, like the reference composition */}
-      <HaloRing />
-
       {/* Cinematic lighting rig */}
       <ambientLight intensity={0.14} color="#dfe3ec" />
       <spotLight
@@ -130,8 +77,6 @@ export function StudioEnvironment() {
       <spotLight position={[0, 5.5, -9]} angle={0.7} penumbra={1} intensity={35} distance={30} decay={2} color="#9aa2b6" />
       <pointLight position={[0, 1.1, 6.5]} intensity={4} distance={9} decay={2} color="#ffb877" />
 
-      {/* Dust motes in the light beams */}
-      <Sparkles count={110} scale={[16, 7, 16]} size={1.6} speed={0.22} opacity={0.32} color="#cfd3da" />
     </group>
   );
 }
