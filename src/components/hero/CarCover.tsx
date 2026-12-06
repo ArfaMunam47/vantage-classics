@@ -20,8 +20,8 @@ import { useGLTF } from "@react-three/drei";
 const SIDE_W = 1.3;
 const Z_MIN = -2.3;
 const Z_MAX = 2.48;
-const NX = 56;
-const NZ = 96;
+const NX = 40;
+const NZ = 68;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smoothstep = (a: number, b: number, v: number) => {
@@ -40,25 +40,26 @@ function roofHeight(z: number) {
 }
 
 function bodyHalfWidth(z: number) {
-  if (z > 0.85) return 0.83;
-  if (z < -1.4) return 0.78;
-  return 0.92;
+  if (z > 0.85) return 0.92;
+  if (z < -1.4) return 0.88;
+  return 1;
 }
 
 function drapeHeight(x: number, z: number) {
   const ax = Math.abs(x);
   const width = bodyHalfWidth(z);
   const centerHeight = roofHeight(z);
-  const sideShoulder = centerHeight - 0.12;
-  if (ax <= width * 0.72) {
-    const across = ax / (width * 0.72);
-    return centerHeight - 0.1 * across * across;
+  const topEdge = width * 0.9;
+  const sideHeight = centerHeight - 0.045;
+  if (ax <= topEdge) {
+    const across = ax / topEdge;
+    return centerHeight - 0.055 * across * across;
   }
   if (ax <= width) {
-    return sideShoulder - 0.34 * smoothstep(width * 0.72, width, ax);
+    return sideHeight - 0.09 * smoothstep(topEdge, width, ax);
   }
   if (ax <= SIDE_W) {
-    return Math.max(0.025, (sideShoulder - 0.34) * (1 - smoothstep(width, SIDE_W, ax)));
+    return Math.max(0.025, (sideHeight - 0.09) * (1 - smoothstep(width, SIDE_W, ax)));
   }
   return 0.025;
 }
@@ -87,14 +88,42 @@ export function CarCover() {
     const geo = new BufferGeometry();
     const positions: number[] = [];
     const indices: number[] = [];
+    let heights = new Float32Array((NX + 1) * (NZ + 1));
     for (let iz = 0; iz <= NZ; iz++) {
       const z = Z_MIN + ((Z_MAX - Z_MIN) * iz) / NZ;
       for (let ix = 0; ix <= NX; ix++) {
         const x = -SIDE_W + ((SIDE_W * 2) * ix) / NX;
         raycaster.ray.origin.set(x, 3.2, z);
         const hit = raycaster.intersectObjects(bodySurfaces, false)[0];
-        const y = hit ? hit.point.y + 0.095 : drapeHeight(x, z);
-        positions.push(x, y, z);
+        const topEdge = bodyHalfWidth(z) * 0.9;
+        heights[iz * (NX + 1) + ix] =
+          hit && Math.abs(x) <= topEdge ? hit.point.y + 0.17 : drapeHeight(x, z);
+      }
+    }
+
+    // Soften the panel-to-panel joins while preserving the vehicle's broad form.
+    for (let pass = 0; pass < 2; pass++) {
+      const smoothed = Float32Array.from(heights);
+      for (let iz = 1; iz < NZ; iz++) {
+        for (let ix = 1; ix < NX; ix++) {
+          const i = iz * (NX + 1) + ix;
+          smoothed[i] =
+            ((heights[i] ?? 0) * 4 +
+              (heights[i - 1] ?? 0) +
+              (heights[i + 1] ?? 0) +
+              (heights[i - (NX + 1)] ?? 0) +
+              (heights[i + (NX + 1)] ?? 0)) /
+            8;
+        }
+      }
+      heights = smoothed;
+    }
+
+    for (let iz = 0; iz <= NZ; iz++) {
+      const z = Z_MIN + ((Z_MAX - Z_MIN) * iz) / NZ;
+      for (let ix = 0; ix <= NX; ix++) {
+        const x = -SIDE_W + ((SIDE_W * 2) * ix) / NX;
+        positions.push(x, heights[iz * (NX + 1) + ix] ?? drapeHeight(x, z), z);
       }
     }
     const row = NX + 1;
@@ -129,8 +158,8 @@ export function CarCover() {
     const cover = group.current;
     if (cover) {
       cover.visible = p < 0.999;
-      cover.position.set(-1.8 * p, 0.2 * p, -2.35 * p);
-      cover.rotation.set(0.08 * p, -0.05 * p, 0.14 * p);
+      cover.position.set(-0.85 * p, 0.06 * p, -0.95 * p);
+      cover.rotation.set(0.05 * p, -0.025 * p, 0.07 * p);
     }
     const pos = geometry.getAttribute("position") as BufferAttribute;
     const arr = pos.array as Float32Array;
@@ -145,11 +174,12 @@ export function CarCover() {
       const depth = clamp((Z_MAX - z0) / (Z_MAX - Z_MIN), 0, 1);
       const released = peelWeight(p, depth);
       const fold =
-        Math.sin((x0 + z0 * 0.18) * 5.5) * 0.048 +
-        Math.sin(z0 * 3.5 - x0 * 2.2) * 0.025;
+        Math.sin((x0 + z0 * 0.18) * 7) * 0.09 +
+        Math.sin(z0 * 3.2 - x0 * 1.5) * 0.045 +
+        Math.sin(z0 * 10.4 + x0 * 4.2) * 0.018;
       const gather =
-        Math.sin(z0 * 7 + p * 11 + x0 * 2.2) * 0.035 +
-        Math.sin(x0 * 11 - z0 * 4 + p * 8) * 0.018;
+        Math.sin(z0 * 7 + p * 11 + x0 * 2.2) * 0.07 +
+        Math.sin(x0 * 11 - z0 * 4 + p * 8) * 0.035;
       const foldLine = Math.exp(-Math.pow((p - depth * 0.82) / 0.12, 2));
       const pulled = p * released;
 
