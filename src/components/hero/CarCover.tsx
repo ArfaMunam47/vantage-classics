@@ -1,9 +1,12 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   BufferGeometry,
+  CanvasTexture,
   Float32BufferAttribute,
   Raycaster,
+  RepeatWrapping,
+  SRGBColorSpace,
   type BufferAttribute,
   type Group,
   Vector3,
@@ -12,9 +15,8 @@ import { peelWeight, revealMotion } from "@/lib/reveal";
 import { useGLTF } from "@react-three/drei";
 
 /*
- * One continuous fitted sheet, shaped to the loaded fastback proportions.
- * The entire sheet glides away as one piece, with restrained folds rather
- * than vertices being pulled apart across the car.
+ * One continuous fitted sheet, fitted against the loaded fastback mesh.
+ * It peels front-to-rear as one cloth surface, with a soft woven finish.
  */
 
 const SIDE_W = 1.3;
@@ -67,6 +69,30 @@ function drapeHeight(x: number, z: number) {
 export function CarCover() {
   const group = useRef<Group>(null);
   const { scene } = useGLTF("/models/mustang-fastback.glb");
+  const clothTexture = useMemo(() => {
+    const size = 128;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.fillStyle = "#d8d5cf";
+    context.fillRect(0, 0, size, size);
+    for (let i = 0; i < size; i += 4) {
+      context.fillStyle = i % 8 === 0 ? "#e5e2dc" : "#cac7c1";
+      context.globalAlpha = 0.18;
+      context.fillRect(i, 0, 1, size);
+      context.fillRect(0, i, size, 1);
+    }
+    context.globalAlpha = 1;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.wrapS = RepeatWrapping;
+    texture.wrapT = RepeatWrapping;
+    texture.repeat.set(12, 24);
+    return texture;
+  }, []);
+  useEffect(() => () => clothTexture?.dispose(), [clothTexture]);
   const raycaster = useMemo(
     () => new Raycaster(new Vector3(0, 3.2, 0), new Vector3(0, -1, 0), 0, 4),
     [],
@@ -87,6 +113,7 @@ export function CarCover() {
     scene.updateMatrixWorld(true);
     const geo = new BufferGeometry();
     const positions: number[] = [];
+    const uvs: number[] = [];
     const indices: number[] = [];
     let heights = new Float32Array((NX + 1) * (NZ + 1));
     for (let iz = 0; iz <= NZ; iz++) {
@@ -96,8 +123,10 @@ export function CarCover() {
         raycaster.ray.origin.set(x, 3.2, z);
         const hit = raycaster.intersectObjects(bodySurfaces, false)[0];
         const topEdge = bodyHalfWidth(z) * 0.9;
+        const fallback = drapeHeight(x, z);
+        const surfaceY = hit ? Math.max(hit.point.y, fallback) : fallback;
         heights[iz * (NX + 1) + ix] =
-          hit && Math.abs(x) <= topEdge ? hit.point.y + 0.17 : drapeHeight(x, z);
+          Math.abs(x) <= topEdge ? surfaceY + 0.13 : fallback + 0.13;
       }
     }
 
@@ -124,6 +153,7 @@ export function CarCover() {
       for (let ix = 0; ix <= NX; ix++) {
         const x = -SIDE_W + ((SIDE_W * 2) * ix) / NX;
         positions.push(x, heights[iz * (NX + 1) + ix] ?? drapeHeight(x, z), z);
+        uvs.push(ix / NX, iz / NZ);
       }
     }
     const row = NX + 1;
@@ -135,6 +165,7 @@ export function CarCover() {
     }
     geo.setIndex(indices);
     geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geo.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
     geo.computeVertexNormals();
     return geo;
   }, [bodySurfaces, raycaster, scene]);
@@ -174,9 +205,9 @@ export function CarCover() {
       const depth = clamp((Z_MAX - z0) / (Z_MAX - Z_MIN), 0, 1);
       const released = peelWeight(p, depth);
       const fold =
-        Math.sin((x0 + z0 * 0.18) * 7) * 0.09 +
-        Math.sin(z0 * 3.2 - x0 * 1.5) * 0.045 +
-        Math.sin(z0 * 10.4 + x0 * 4.2) * 0.018;
+        Math.sin((x0 + z0 * 0.18) * 7) * 0.06 +
+        Math.sin(z0 * 3.2 - x0 * 1.5) * 0.025 +
+        Math.sin(z0 * 10.4 + x0 * 4.2) * 0.01;
       const gather =
         Math.sin(z0 * 7 + p * 11 + x0 * 2.2) * 0.07 +
         Math.sin(x0 * 11 - z0 * 4 + p * 8) * 0.035;
@@ -184,7 +215,7 @@ export function CarCover() {
       const pulled = p * released;
 
       arr[i] = x0 - 1.2 * pulled;
-      arr[i + 1] = Math.max(0.018, y0 + fold + released * (0.25 + gather) + foldLine * 0.07);
+      arr[i + 1] = Math.max(0.018, y0 + fold + released * (0.1 + gather) + foldLine * 0.07);
       arr[i + 2] = z0 - 1.45 * pulled;
     }
 
@@ -196,11 +227,12 @@ export function CarCover() {
     <group ref={group}>
       <mesh geometry={geometry} castShadow receiveShadow>
         <meshPhysicalMaterial
-          color="#cfccc4"
-          roughness={0.94}
+          map={clothTexture}
+          color="#f0eee9"
+          roughness={0.84}
           metalness={0}
-          sheen={0.55}
-        sheenRoughness={0.58}
+          sheen={0.62}
+          sheenRoughness={0.58}
           sheenColor="#e8e5de"
           side={2}
         />
