@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { CollectionSection } from "@/components/sections/CollectionSection";
+import { ExperienceSection } from "@/components/sections/ExperienceSection";
+import { FinalCallToAction } from "@/components/sections/FinalCallToAction";
+import { HeritageSection } from "@/components/sections/HeritageSection";
+import { SiteFooter } from "@/components/sections/SiteFooter";
 
 const HeroStage = lazy(() => import("@/components/hero/HeroStage"));
 
@@ -19,16 +24,16 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "Vantage Classics — 1968 Mustang Fastback" },
+      { title: "Vantage Classics — Rediscover the Classics" },
       {
         name: "description",
         content:
-          "A cinematic 3D reveal of the 1968 Mustang Fastback — a dark studio, diagonal light, and a timeless classic uncovered.",
+          "Discover a cinematic classic-car collection, an interactive Mustang Fastback reveal, and the stories behind automotive icons.",
       },
-      { property: "og:title", content: "Vantage Classics — 1968 Mustang Fastback" },
+      { property: "og:title", content: "Vantage Classics — Rediscover the Classics" },
       {
         property: "og:description",
-        content: "Rediscover the classics. A cinematic, interactive 3D automotive reveal.",
+        content: "A cinematic collection of classic cars, from a hands-on Mustang reveal to enduring automotive icons.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -75,17 +80,25 @@ function Index() {
   }, []);
 
   return (
-    <section
-      className="relative h-screen min-h-[560px] w-full overflow-hidden bg-background text-foreground"
-      style={{ touchAction: "none" }}
-    >
-      {hasWebGL === false ? (
-        <StaticFallback />
-      ) : (
-        <Suspense fallback={null}>
-          <HeroStage />
-        </Suspense>
-      )}
-    </section>
+    <main className="bg-background text-foreground">
+      <section
+        id="home"
+        aria-label="Vantage Classics Mustang reveal"
+        className="relative h-screen min-h-[560px] w-full overflow-hidden bg-background text-foreground"
+      >
+        {hasWebGL === false ? (
+          <StaticFallback />
+        ) : (
+          <Suspense fallback={null}>
+            <HeroStage />
+          </Suspense>
+        )}
+      </section>
+      <CollectionSection />
+      <HeritageSection />
+      <ExperienceSection />
+      <FinalCallToAction />
+      <SiteFooter />
+    </main>
   );
 }

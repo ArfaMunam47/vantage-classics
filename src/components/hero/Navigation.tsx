@@ -1,11 +1,19 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useRevealFlags } from "@/lib/reveal";
 
-const LINKS = ["HOME", "COLLECTION", "ABOUT", "CONTACT"] as const;
+const LINKS = [
+  { label: "HOME", href: "#home" },
+  { label: "COLLECTION", href: "#collection" },
+  { label: "ABOUT", href: "#heritage" },
+  { label: "CONTACT", href: "#contact" },
+] as const;
 
 export function Navigation() {
   const revealed = useRevealFlags((s) => s.revealed);
   const introDone = useRevealFlags((s) => s.introDone);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header
@@ -30,14 +38,14 @@ export function Navigation() {
 
         {/* Center: minimal navigation */}
         <nav className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 md:flex">
-          {LINKS.map((label) => (
+          {LINKS.map((link) => (
             <a
-              key={label}
-              href="#"
+              key={link.href}
+              href={link.href}
               data-cursor="hover"
               className="relative text-[10px] font-medium uppercase tracking-[0.3em] text-foreground/70 transition-colors duration-300 hover:text-foreground"
             >
-              {label}
+              {link.label}
               <span
                 className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-amber transition-transform duration-500 group-hover:scale-x-100"
                 aria-hidden
@@ -47,11 +55,14 @@ export function Navigation() {
         </nav>
 
         {/* Right: elegant menu action */}
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          onClick={() => setMenuOpen((open) => !open)}
           data-cursor="hover"
-          className="pointer-events-auto group flex h-10 items-center gap-3 pr-1"
-          aria-label="Open menu"
+          className="pointer-events-auto group flex h-10 items-center gap-3 px-1 text-foreground"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
         >
           <span className="hidden text-[10px] uppercase tracking-[0.3em] text-muted-foreground transition-colors group-hover:text-foreground md:inline">
             {revealed ? "Explore the collection" : "Menu"}
@@ -60,8 +71,25 @@ export function Navigation() {
             <span className="h-px w-8 bg-foreground/80 transition-all duration-500 group-hover:w-6" />
             <span className="h-px w-8 bg-foreground/80 transition-all duration-500 group-hover:w-8" />
           </span>
-        </button>
+        </Button>
       </div>
+      {menuOpen && (
+        <nav
+          aria-label="Site menu"
+          className="pointer-events-auto absolute right-6 top-20 flex min-w-48 flex-col border-l border-silver/50 bg-background/95 py-2 pl-5 pr-8 shadow-lg md:right-12"
+        >
+          {LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => setMenuOpen(false)}
+              className="py-3 text-[10px] uppercase tracking-[0.24em] text-foreground/80 transition-colors hover:text-silver"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }

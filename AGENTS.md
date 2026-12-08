@@ -21,3 +21,6 @@
 - The car model lives at `public/models/mustang-fastback.glb` (1967 Shelby
   GT500 by AIR3D via BlendKit — royalty-free, commercial use, no attribution
   required). Do not commit other copies of the binary.
+- Supporting homepage sections live in `src/components/sections/` and are
+  composed below the independently lazy-loaded hero so the 3D client boundary
+  stays isolated from the editorial page content.
