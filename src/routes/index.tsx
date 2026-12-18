@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { CollectionSection } from "@/components/sections/CollectionSection";
+import { ShowcaseSection } from "@/components/sections/ShowcaseSection";
 import { ExperienceSection } from "@/components/sections/ExperienceSection";
 import { FinalCallToAction } from "@/components/sections/FinalCallToAction";
 import { HeritageSection } from "@/components/sections/HeritageSection";
@@ -95,6 +96,7 @@ function Index() {
         )}
       </section>
       <CollectionSection />
+      <ShowcaseSection />
       <HeritageSection />
       <ExperienceSection />
       <FinalCallToAction />

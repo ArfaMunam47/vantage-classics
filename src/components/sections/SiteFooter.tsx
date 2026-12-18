@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 const FOOTER_LINKS = [
   { label: "Home", href: "#home" },
   { label: "Collection", href: "#collection" },
+  { label: "Showcase", href: "#showcase" },
   { label: "Heritage", href: "#heritage" },
   { label: "Experience", href: "#experience" },
 ] as const;

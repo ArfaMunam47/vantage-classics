@@ -6,6 +6,7 @@ import { useRevealFlags } from "@/lib/reveal";
 const LINKS = [
   { label: "HOME", href: "#home" },
   { label: "COLLECTION", href: "#collection" },
+  { label: "SHOWCASE", href: "#showcase" },
   { label: "ABOUT", href: "#heritage" },
   { label: "CONTACT", href: "#contact" },
 ] as const;
