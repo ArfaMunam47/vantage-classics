@@ -4,6 +4,7 @@ import { CollectionSection } from "@/components/sections/CollectionSection";
 import { ShowcaseSection } from "@/components/sections/ShowcaseSection";
 import { ExperienceSection } from "@/components/sections/ExperienceSection";
 import { FinalCallToAction } from "@/components/sections/FinalCallToAction";
+import { FaqSection } from "@/components/sections/FaqSection";
 import { HeritageSection } from "@/components/sections/HeritageSection";
 import { SiteFooter } from "@/components/sections/SiteFooter";
 
@@ -100,6 +101,7 @@ function Index() {
       <HeritageSection />
       <ExperienceSection />
       <FinalCallToAction />
+      <FaqSection />
       <SiteFooter />
     </main>
   );
