@@ -1,10 +1,10 @@
 import {
   Check,
   ChevronDown,
-  CircleDot,
   Copy,
   Disc3,
   Eye,
+  Layers,
   LayoutGrid,
   Palette,
   SlidersHorizontal,
@@ -22,7 +22,7 @@ import miuraStudio from "@/assets/images/showcase_miura_1797630257459.jpg";
 import gt40Studio from "@/assets/images/showcase_gt40_1797630258117.jpg";
 import corvetteStudio from "@/assets/images/showcase_corvette_1797630259519.jpg";
 
-type ConfigTab = "overview" | "exterior" | "wheels" | "brakes" | "interior";
+type ConfigTab = "overview" | "exterior" | "wheels" | "trim" | "interior";
 
 interface VehicleView {
   readonly id: string;
@@ -67,12 +67,13 @@ interface WheelOption {
   readonly finish: string;
 }
 
-interface CaliperOption {
+interface TrimOption {
   readonly id: string;
   readonly name: string;
   readonly finish: string;
-  readonly color: string;
-  readonly accent: string;
+  readonly note: string;
+  readonly swatch: string;
+  readonly accentLine: string;
 }
 
 interface InteriorOption {
@@ -504,34 +505,44 @@ const WHEEL_OPTIONS: readonly WheelOption[] = [
   },
 ];
 
-const CALIPER_OPTIONS: readonly CaliperOption[] = [
+const TRIM_OPTIONS: readonly TrimOption[] = [
   {
-    id: "anodized-graphite",
-    name: "Anodized Graphite",
-    finish: "4-Piston Spec",
-    color: "#3d424b",
-    accent: "#7b8391",
+    id: "chrome-brightwork",
+    name: "Chrome Trim",
+    finish: "Mirror Brightwork",
+    note: "Classic polished window & bumper surrounds",
+    swatch:
+      "linear-gradient(125deg, #d7dce3 0%, #f7f9fc 22%, #8e96a3 46%, #eef1f6 70%, #646b77 100%)",
+    accentLine:
+      "linear-gradient(90deg, transparent 0%, rgba(235,240,248,0.68) 50%, transparent 100%)",
   },
   {
-    id: "brushed-silver",
-    name: "Brushed Silver",
-    finish: "Clear Anodized",
-    color: "#b7bdc7",
-    accent: "#e2e6ec",
+    id: "gloss-black",
+    name: "Gloss Black",
+    finish: "Shadowline Pack",
+    note: "Deep obsidian lacquer exterior detailing",
+    swatch:
+      "linear-gradient(125deg, #3c4048 0%, #101115 28%, #282c34 52%, #050507 78%, #2c3038 100%)",
+    accentLine: "linear-gradient(90deg, transparent 0%, rgba(72,78,88,0.85) 50%, transparent 100%)",
   },
   {
-    id: "champagne-bronze",
-    name: "Muted Bronze",
-    finish: "Heat-Treated",
-    color: "#8f7553",
-    accent: "#c4a882",
+    id: "brushed-metal",
+    name: "Brushed Metal",
+    finish: "Machined Alloy",
+    note: "Fine directional satin aluminum grain",
+    swatch:
+      "repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 3px), linear-gradient(125deg, #cfd4dc 0%, #8f96a2 42%, #c2c8d1 68%, #6c737f 100%)",
+    accentLine:
+      "linear-gradient(90deg, transparent 0%, rgba(190,196,206,0.58) 50%, transparent 100%)",
   },
   {
-    id: "obsidian-matte",
-    name: "Matte Obsidian",
-    finish: "Stealth Finish",
-    color: "#1b1d21",
-    accent: "#484d57",
+    id: "satin-finish",
+    name: "Satin Finish",
+    finish: "Muted Titanium",
+    note: "Low-sheen architectural metallic trim",
+    swatch: "linear-gradient(125deg, #989fa9 0%, #5c626c 44%, #828993 74%, #3f444c 100%)",
+    accentLine:
+      "linear-gradient(90deg, transparent 0%, rgba(145,152,164,0.52) 50%, transparent 100%)",
   },
 ];
 
@@ -574,7 +585,7 @@ const NAV_TABS: readonly {
   { id: "overview", label: "Archive", Icon: LayoutGrid },
   { id: "wheels", label: "Wheels", Icon: Disc3 },
   { id: "exterior", label: "Exterior", Icon: Palette },
-  { id: "brakes", label: "Brakes", Icon: CircleDot },
+  { id: "trim", label: "Trim", Icon: Layers },
   { id: "interior", label: "Interior", Icon: SlidersHorizontal },
 ];
 
@@ -716,28 +727,21 @@ function WheelGlyph({ design }: { readonly design: WheelOption["design"] }) {
   );
 }
 
-function CaliperGlyph({ color, accent }: { readonly color: string; readonly accent: string }) {
+function TrimSwatchPreview({ swatch }: { readonly swatch: string }) {
   return (
-    <svg viewBox="0 0 64 52" className="h-10 w-12 shrink-0" aria-hidden="true">
-      <circle cx="24" cy="26" r="18" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="7" />
-      <circle
-        cx="24"
-        cy="26"
-        r="18"
-        fill="none"
-        stroke="rgba(255,255,255,0.08)"
-        strokeDasharray="2 4"
-        strokeWidth="1.4"
+    <div
+      aria-hidden="true"
+      className="relative h-8 w-full overflow-hidden rounded-lg border border-white/15 bg-black/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+    >
+      <div className="h-full w-full" style={{ background: swatch }} />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(255,255,255,0.24) 0%, transparent 45%, rgba(0,0,0,0.28) 100%)",
+        }}
       />
-      <path
-        d="M32 10 C44 12, 49 20, 48 31 C47 37, 42 41, 35 42 L31 35 C35 33, 37 29, 36 22 C35 17, 33 14, 30 13 Z"
-        fill={color}
-        stroke={accent}
-        strokeWidth="1.4"
-      />
-      <circle cx="40.5" cy="22" r="1.4" fill="rgba(255,255,255,0.55)" />
-      <circle cx="41" cy="30" r="1.4" fill="rgba(255,255,255,0.55)" />
-    </svg>
+    </div>
   );
 }
 
@@ -747,7 +751,7 @@ export function ExperienceSection() {
   const [activeViewIndex, setActiveViewIndex] = useState(0);
   const [selectedPaintId, setSelectedPaintId] = useState(PAINT_OPTIONS[1]!.id);
   const [selectedWheelId, setSelectedWheelId] = useState(CONFIG_VEHICLES[0]!.defaultWheelId);
-  const [selectedCaliperId, setSelectedCaliperId] = useState(CALIPER_OPTIONS[0]!.id);
+  const [selectedTrimId, setSelectedTrimId] = useState(TRIM_OPTIONS[0]!.id);
   const [selectedInteriorId, setSelectedInteriorId] = useState(INTERIOR_OPTIONS[0]!.id);
   const [showEnquiry, setShowEnquiry] = useState(false);
   const [copiedSpec, setCopiedSpec] = useState(false);
@@ -768,8 +772,7 @@ export function ExperienceSection() {
   );
   const visibleWheelPair =
     selectedWheelIdx >= 2 ? WHEEL_OPTIONS.slice(2, 4) : WHEEL_OPTIONS.slice(0, 2);
-  const selectedCaliper =
-    CALIPER_OPTIONS.find((item) => item.id === selectedCaliperId) ?? CALIPER_OPTIONS[0]!;
+  const selectedTrim = TRIM_OPTIONS.find((item) => item.id === selectedTrimId) ?? TRIM_OPTIONS[0]!;
   const selectedInterior =
     INTERIOR_OPTIONS.find((item) => item.id === selectedInteriorId) ?? INTERIOR_OPTIONS[0]!;
 
@@ -819,7 +822,7 @@ export function ExperienceSection() {
       `Powertrain: ${vehicle.engine} · ${vehicle.power}`,
       `Exterior Finish: ${selectedPaint.name} (${selectedPaint.finish})`,
       `Wheels: ${selectedWheel.name} — ${selectedWheel.finish} (${vehicle.pcdSpec}, ${vehicle.diameterSpec})`,
-      `Brakes & Calipers: ${selectedCaliper.name} (${selectedCaliper.finish})`,
+      `Exterior Trim: ${selectedTrim.name} (${selectedTrim.finish})`,
       `Interior Trim: ${selectedInterior.name} — ${selectedInterior.material}`,
     ].join("\n");
 
@@ -1043,25 +1046,25 @@ export function ExperienceSection() {
                           </div>
                         </div>
 
-                        {/* Brakes & Calipers row directly underneath (mirrors Reference Image 1) */}
+                        {/* Exterior Trim row directly underneath */}
                         <div>
                           <div className="mb-3 flex items-center justify-between">
                             <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
-                              Brakes &amp; Calipers
+                              Exterior Trim
                             </h3>
                             <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                              {selectedCaliper.name}
+                              {selectedTrim.name}
                             </span>
                           </div>
                           <div className="grid grid-cols-2 gap-2.5">
-                            {CALIPER_OPTIONS.slice(0, 2).map((caliper) => {
-                              const active = caliper.id === selectedCaliperId;
+                            {TRIM_OPTIONS.slice(0, 2).map((trim) => {
+                              const active = trim.id === selectedTrimId;
                               return (
                                 <button
-                                  key={caliper.id}
+                                  key={trim.id}
                                   type="button"
                                   aria-pressed={active}
-                                  onClick={() => setSelectedCaliperId(caliper.id)}
+                                  onClick={() => setSelectedTrimId(trim.id)}
                                   className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
                                     active
                                       ? "border-silver/55 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
@@ -1070,7 +1073,7 @@ export function ExperienceSection() {
                                 >
                                   <div className="flex w-full items-center justify-between gap-2">
                                     <span className="truncate text-[10px] font-medium text-foreground">
-                                      {caliper.name}
+                                      {trim.name}
                                     </span>
                                     <span
                                       className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
@@ -1085,10 +1088,10 @@ export function ExperienceSection() {
                                     </span>
                                   </div>
                                   <span className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-                                    {caliper.finish}
+                                    {trim.finish}
                                   </span>
-                                  <div className="mt-2 flex w-full justify-center">
-                                    <CaliperGlyph color={caliper.color} accent={caliper.accent} />
+                                  <div className="mt-3 w-full">
+                                    <TrimSwatchPreview swatch={trim.swatch} />
                                   </div>
                                 </button>
                               );
@@ -1205,34 +1208,34 @@ export function ExperienceSection() {
                       </div>
                     )}
 
-                    {activeTab === "brakes" && (
+                    {activeTab === "trim" && (
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
                           <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
-                            Brakes &amp; Calipers
+                            Exterior Trim
                           </h3>
                           <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                            {selectedCaliper.finish}
+                            {selectedTrim.finish}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">
-                          {CALIPER_OPTIONS.map((caliper) => {
-                            const active = caliper.id === selectedCaliperId;
+                          {TRIM_OPTIONS.map((trim) => {
+                            const active = trim.id === selectedTrimId;
                             return (
                               <button
-                                key={caliper.id}
+                                key={trim.id}
                                 type="button"
                                 aria-pressed={active}
-                                onClick={() => setSelectedCaliperId(caliper.id)}
+                                onClick={() => setSelectedTrimId(trim.id)}
                                 className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
                                   active
-                                    ? "border-silver/55 bg-white/[0.1]"
+                                    ? "border-silver/55 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                                     : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
                                 }`}
                               >
                                 <div className="flex w-full items-center justify-between gap-2">
                                   <span className="truncate text-[10px] font-medium text-foreground">
-                                    {caliper.name}
+                                    {trim.name}
                                   </span>
                                   <span
                                     className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
@@ -1245,15 +1248,22 @@ export function ExperienceSection() {
                                   </span>
                                 </div>
                                 <span className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-                                  {caliper.finish}
+                                  {trim.finish}
                                 </span>
-                                <div className="mt-2.5 flex w-full justify-center">
-                                  <CaliperGlyph color={caliper.color} accent={caliper.accent} />
+                                <div className="mt-3 w-full">
+                                  <TrimSwatchPreview swatch={trim.swatch} />
                                 </div>
+                                <span className="mt-2.5 text-[10px] leading-snug text-muted-foreground/85">
+                                  {trim.note}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
+                        <p className="text-xs leading-6 text-muted-foreground">
+                          Archive photography retains each vehicle&apos;s authentic factory
+                          brightwork; your chosen trim finish is recorded in the enquiry brief.
+                        </p>
                       </div>
                     )}
 
@@ -1421,7 +1431,12 @@ export function ExperienceSection() {
                 </div>
 
                 {/* BOTTOM BAR: View thumbnails + Selected spec summary + Price/Enquiry & Action */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+                <div className="relative flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 -top-px h-px transition-all duration-300"
+                    style={{ background: selectedTrim.accentLine }}
+                  />
                   {/* Small vehicle-view thumbnails */}
                   <div
                     className="flex items-center gap-2.5"
@@ -1538,8 +1553,8 @@ export function ExperienceSection() {
                     </dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
-                    <dt className="uppercase tracking-[0.2em] text-muted-foreground">Calipers</dt>
-                    <dd className="text-foreground">{selectedCaliper.name}</dd>
+                    <dt className="uppercase tracking-[0.2em] text-muted-foreground">Trim</dt>
+                    <dd className="text-foreground">{selectedTrim.name}</dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
                     <dt className="uppercase tracking-[0.2em] text-muted-foreground">Interior</dt>

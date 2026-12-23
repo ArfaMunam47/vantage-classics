@@ -1,33 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUp, ArrowUpRight, Check, Copy, X } from "lucide-react";
+import { ArrowUp, Check, Copy, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import footerClassicImage from "@/assets/images/footer_classic_rear_1797982262041.jpg";
-import { RevealOnScroll } from "@/components/sections/RevealOnScroll";
+import footerClassicRear from "@/assets/images/footer_classic_rear_1797982262041.jpg";
 
-interface NavItem {
-  readonly label: string;
-  readonly href?: string;
-  readonly action?: "enquiry";
-}
-
-const EXPLORE_LINKS: readonly NavItem[] = [
+const EXPLORE_LINKS = [
   { label: "Home", href: "#home" },
-  { label: "Our Collection", href: "#collection" },
-  { label: "Heritage", href: "#heritage" },
-  { label: "Experience", href: "#experience" },
-];
-
-const DISCOVER_LINKS: readonly NavItem[] = [
-  { label: "Automotive Gallery", href: "#showcase" },
-  { label: "Paint Configurator", href: "#paint-configurator" },
-  { label: "FAQ", href: "#faq" },
-];
-
-const CONNECT_LINKS: readonly NavItem[] = [
-  { label: "Contact", href: "#contact" },
-  { label: "Enquiries", action: "enquiry" },
-  { label: "Get in Touch", action: "enquiry" },
-];
+  { label: "Collection", href: "#collection" },
+  { label: "Our Story", href: "#heritage" },
+  { label: "Bespoke Experience", href: "#experience" },
+] as const;
 
 const ENQUIRY_TOPICS = [
   "General Enquiry",
@@ -40,7 +21,8 @@ type EnquiryTopic = (typeof ENQUIRY_TOPICS)[number];
 
 export function SiteFooter() {
   const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [socialNotice, setSocialNotice] = useState<string | null>(null);
+  const [imageError, setImageError] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -61,6 +43,12 @@ export function SiteFooter() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [enquiryOpen]);
+
+  useEffect(() => {
+    if (!socialNotice) return;
+    const timer = window.setTimeout(() => setSocialNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [socialNotice]);
 
   const buildBrief = () => {
     const lines = [
@@ -115,215 +103,196 @@ export function SiteFooter() {
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   };
 
-  const renderColumn = (heading: string, items: readonly NavItem[]) => (
-    <div>
-      <h3 className="text-[10px] font-medium uppercase tracking-[0.28em] text-silver/70">
-        {heading}
-      </h3>
-      <ul className="mt-5 flex flex-col gap-3.5">
-        {items.map((item) => (
-          <li key={item.label}>
-            {item.action === "enquiry" ? (
-              <button
-                type="button"
-                onClick={() => setEnquiryOpen(true)}
-                className="group relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm text-foreground/80 transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
-              >
-                <span>{item.label}</span>
-                <span
-                  aria-hidden="true"
-                  className="h-px w-0 bg-silver/60 transition-[width] duration-300 group-hover:w-3 motion-reduce:transition-none"
-                />
-              </button>
-            ) : (
-              <a
-                href={item.href}
-                className="group relative inline-flex items-center whitespace-nowrap text-sm text-foreground/80 transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
-              >
-                <span className="border-b border-transparent pb-0.5 transition-colors duration-200 group-hover:border-silver/45">
-                  {item.label}
-                </span>
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  const linkClassName =
+    "inline-flex min-h-[32px] items-center text-[13.5px] font-normal leading-snug text-foreground/68 transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver/70";
 
   return (
     <footer
       id="contact"
-      aria-label="Vantage Classics footer and contact"
-      className="relative isolate scroll-mt-16 overflow-x-clip bg-[#000000] text-foreground"
+      aria-label="Vantage Classics footer"
+      className="relative scroll-mt-16 overflow-x-clip bg-[#000000] text-foreground"
     >
-      {/* Seamless metallic divider bridging FAQ and Footer */}
+      {/* Subtle top hairline divider */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          background:
-            "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.16) 50%, transparent 100%)",
-        }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
       />
 
-      {/* Restrained charcoal halo softly illuminating the upper brand layer */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background:
-            "radial-gradient(ellipse 64% 32% at 50% 0%, rgba(205,212,224,0.055) 0%, transparent 70%)",
-        }}
-      />
-
-      <div className="mx-auto w-full max-w-[1440px] px-5 pt-20 sm:px-8 md:px-12 md:pt-28">
-        {/* Layer 1: Commanding editorial brand identity */}
-        <RevealOnScroll className="flex flex-col items-center text-center">
-          <Link
-            to="/"
-            aria-label="Vantage Classics home"
-            className="group inline-flex flex-col items-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver focus-visible:ring-offset-4 focus-visible:ring-offset-black sm:flex-row sm:items-baseline sm:gap-6"
-          >
-            <span className="font-serif text-[clamp(3.35rem,9vw,7.4rem)] font-normal italic leading-[0.88] tracking-[0.01em] text-foreground transition-colors duration-300 group-hover:text-silver">
-              Vantage
-            </span>
-            <span className="mt-2 text-[clamp(0.75rem,1.4vw,1rem)] font-light uppercase tracking-[0.48em] text-silver/80 sm:mt-0">
-              Classics
-            </span>
-          </Link>
-
-          <p className="mt-7 max-w-xl text-[10px] uppercase leading-[1.9] tracking-[0.3em] text-muted-foreground sm:text-[11px]">
-            Preserving automotive heritage. Celebrating timeless engineering.
-          </p>
-
-          <div
-            aria-hidden="true"
-            className="mt-14 h-px w-full"
-            style={{
-              background:
-                "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.11) 20%, rgba(255,255,255,0.11) 80%, transparent 100%)",
-            }}
-          />
-        </RevealOnScroll>
-
-        {/* Layers 2 & 4: Contact experience paired with structured navigation columns */}
-        <RevealOnScroll className="mt-14 grid gap-14 md:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16 xl:gap-24">
-          {/* Layer 4: Refined contact invitation */}
-          <div className="max-w-lg">
-            <p className="text-[10px] uppercase tracking-[0.3em] text-silver/70">
-              Private Correspondence
-            </p>
-            <h2 className="mt-4 text-[clamp(2rem,3.6vw,3.15rem)] font-light uppercase leading-[1.06] tracking-[0.02em] text-foreground [text-wrap:balance]">
-              Let&apos;s talk{" "}
-              <span className="font-serif text-[1.12em] font-normal normal-case italic text-silver">
-                classics.
+      <div className="mx-auto max-w-[1440px] px-5 pt-14 pb-8 sm:px-8 md:px-12 md:pt-18 md:pb-10 lg:pt-20">
+        {/* Main horizontal layout: Brand | Navigation | Classic Car Photograph */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(210px,0.92fr)_minmax(0,1.65fr)_minmax(300px,1.25fr)] lg:items-center lg:gap-10 xl:gap-14">
+          {/* Left side: Brand identity */}
+          <div className="max-w-[290px]">
+            <Link
+              to="/"
+              aria-label="Vantage Classics home"
+              className="group inline-flex flex-col items-start focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver/70"
+            >
+              <span className="font-sans text-[15px] font-medium uppercase tracking-[0.22em] text-foreground transition-colors duration-200 group-hover:text-silver sm:text-base">
+                Vantage Classics
               </span>
-            </h2>
-            <p className="mt-4 text-sm leading-[1.75] text-muted-foreground sm:text-[15px]">
-              Have a question about our collection? We&apos;d love to hear from you.
+            </Link>
+            <p className="mt-4 text-[13.5px] font-normal leading-[1.68] text-foreground/55">
+              Curating iconic classic automobiles celebrated for enduring design, engineering
+              integrity, and timeless presence.
             </p>
+          </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => setEnquiryOpen(true)}
-                className="group inline-flex min-h-[46px] cursor-pointer items-center gap-3 rounded-full bg-foreground px-7 py-3 text-[10px] font-medium uppercase tracking-[0.26em] text-background transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-silver focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none"
-              >
-                <span>Contact Us</span>
-                <ArrowUpRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
-              </button>
+          {/* Middle: Three compact navigation groups */}
+          <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:flex sm:items-start sm:justify-between sm:gap-8 lg:gap-10">
+            <nav aria-label="Explore links" className="min-w-0">
+              <h2 className="text-[11px] font-medium uppercase tracking-[0.16em] text-foreground/42">
+                Explore
+              </h2>
+              <ul className="mt-4 space-y-1.5">
+                {EXPLORE_LINKS.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.href} className={`${linkClassName} whitespace-nowrap`}>
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-              <a
-                href="#faq"
-                className="inline-flex min-h-[46px] items-center px-2 text-[10px] uppercase tracking-[0.26em] text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
-              >
-                Read the FAQ
-              </a>
+            <nav aria-label="Information links" className="min-w-0">
+              <h2 className="text-[11px] font-medium uppercase tracking-[0.16em] text-foreground/42">
+                Information
+              </h2>
+              <ul className="mt-4 space-y-1.5">
+                <li>
+                  <a href="#faq" className={linkClassName}>
+                    Frequently Asked Questions
+                  </a>
+                </li>
+                <li>
+                  <a href="#contact" className={`${linkClassName} whitespace-nowrap`}>
+                    Contact
+                  </a>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setEnquiryOpen(true)}
+                    className={`${linkClassName} cursor-pointer whitespace-nowrap text-left`}
+                  >
+                    Enquiries
+                  </button>
+                </li>
+              </ul>
+            </nav>
+
+            <div className="col-span-2 min-w-0 sm:col-span-1">
+              <h2 className="text-[11px] font-medium uppercase tracking-[0.16em] text-foreground/42">
+                Connect
+              </h2>
+              <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 sm:block sm:space-y-1.5">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setSocialNotice("Instagram profile coming soon.")}
+                    className={`${linkClassName} cursor-pointer whitespace-nowrap text-left`}
+                  >
+                    Instagram
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setSocialNotice("Facebook page coming soon.")}
+                    className={`${linkClassName} cursor-pointer whitespace-nowrap text-left`}
+                  >
+                    Facebook
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setEnquiryOpen(true)}
+                    className={`${linkClassName} cursor-pointer whitespace-nowrap text-left`}
+                  >
+                    Email
+                  </button>
+                </li>
+              </ul>
+              {socialNotice && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mt-2.5 text-[11.5px] leading-snug text-silver/75"
+                >
+                  {socialNotice}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Layer 2: Clean three-column editorial navigation */}
-          <nav
-            aria-label="Footer navigation"
-            className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:justify-items-start lg:pt-2"
-          >
-            {renderColumn("Explore", EXPLORE_LINKS)}
-            {renderColumn("Discover", DISCOVER_LINKS)}
-            {renderColumn("Connect", CONNECT_LINKS)}
-          </nav>
-        </RevealOnScroll>
-      </div>
-
-      {/* Layer 3: Integrated cinematic classic automobile finale */}
-      <RevealOnScroll className="relative mt-14 w-full sm:mt-16 md:mt-20">
-        <div className="relative mx-auto max-w-[1600px] overflow-hidden">
-          <div className="relative aspect-[16/9] max-h-[460px] w-full sm:aspect-[21/9]">
-            {imageFailed ? (
+          {/* Right side: Cinematic classic automobile photograph blended into pure black */}
+          <div className="relative mx-auto w-full max-w-[420px] lg:mx-0 lg:ml-auto lg:max-w-[460px]">
+            {imageError ? (
               <div
-                role="img"
-                aria-label="Dark studio silhouette of a classic fastback rear profile"
-                className="flex h-full w-full items-center justify-center bg-[radial-gradient(ellipse_62%_50%_at_50%_62%,rgba(195,120,74,0.09)_0%,rgba(18,20,26,0.38)_55%,transparent_100%)]"
+                aria-hidden="true"
+                className="flex aspect-[16/9] w-full items-end justify-end rounded-sm bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.06),transparent_72%)] p-5"
               >
-                <span className="font-serif text-xl italic text-foreground/45">
-                  Est. 1968 — Vantage Classics
+                <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/35">
+                  Vantage Classics
                 </span>
               </div>
             ) : (
-              <img
-                src={footerClassicImage}
-                alt="Classic dark charcoal-silver 1960s fastback coupe viewed from a low rear three-quarter angle with softly glowing vintage tail lamps"
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setImageFailed(true)}
-                className="h-full w-full object-cover object-[50%_58%]"
-                style={{
-                  WebkitMaskImage:
-                    "radial-gradient(ellipse 88% 82% at 50% 60%, #000 50%, rgba(0,0,0,0.42) 78%, transparent 100%)",
-                  maskImage:
-                    "radial-gradient(ellipse 88% 82% at 50% 60%, #000 50%, rgba(0,0,0,0.42) 78%, transparent 100%)",
-                }}
-              />
+              <div className="relative aspect-[16/9] w-full overflow-hidden">
+                <img
+                  src={footerClassicRear}
+                  alt="Rear three-quarter studio view of a classic dark grey Mustang Fastback with illuminated taillights"
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  onError={() => setImageError(true)}
+                  className="h-full w-full scale-[1.06] object-cover object-[52%_54%] brightness-[0.94] contrast-[1.08] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.09] motion-reduce:transition-none"
+                />
+                {/* Soft edge feathering so the photograph dissolves seamlessly into #000000 */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(ellipse 76% 74% at 52% 52%, transparent 38%, rgba(0,0,0,0.72) 78%, #000000 100%)",
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#000000] via-transparent to-[#000000]/75"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#000000]/70 via-transparent to-[#000000]"
+                />
+              </div>
             )}
-
-            {/* Layered dark scrims so vehicle emerges naturally without banner edges */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(180deg, #000000 0%, rgba(0,0,0,0.12) 28%, rgba(0,0,0,0.08) 68%, #000000 100%), linear-gradient(90deg, #000000 0%, transparent 16%, transparent 84%, #000000 100%)",
-              }}
-            />
           </div>
         </div>
-      </RevealOnScroll>
 
-      {/* Layer 5: Minimal understated bottom copyright bar */}
-      <div className="border-t border-white/[0.08] bg-[#000000]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 md:px-12">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] uppercase tracking-[0.22em] text-muted-foreground/85">
-            <span>© 2026 Vantage Classics</span>
-            <span aria-hidden="true" className="text-white/20">
-              /
-            </span>
-            <span>Rediscover the classics</span>
-          </div>
+        {/* Bottom copyright bar */}
+        <div className="mt-10 flex flex-col gap-4 border-t border-white/[0.08] pt-6 sm:flex-row sm:items-center sm:justify-between md:mt-12">
+          <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-foreground/48">
+            © 2026 Vantage Classics
+          </p>
+
+          <p className="hidden text-[11px] font-normal uppercase tracking-[0.2em] text-foreground/38 md:block">
+            Rediscover the Classics
+          </p>
 
           <button
             type="button"
             onClick={scrollToTop}
-            className="group inline-flex min-h-[40px] cursor-pointer items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+            aria-label="Back to top"
+            className="group inline-flex cursor-pointer items-center gap-3 self-start text-[11px] font-normal uppercase tracking-[0.16em] text-foreground/60 transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver/70 sm:self-auto"
           >
             <span>Back to top</span>
-            <ArrowUp
-              className="h-3.5 w-3.5 text-silver/80 transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+            <span
               aria-hidden="true"
-            />
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/18 bg-white/[0.02] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:border-silver/55 group-hover:bg-white/[0.06] motion-reduce:transition-none"
+            >
+              <ArrowUp className="h-3.5 w-3.5 text-foreground/75 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:text-foreground motion-reduce:transition-none" />
+            </span>
           </button>
         </div>
       </div>

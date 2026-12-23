@@ -48,7 +48,7 @@ const PILLAR_CARDS: readonly PillarCard[] = [
       "radial-gradient(ellipse 85% 75% at 50% 42%, rgba(124, 158, 139, 0.22) 0%, rgba(34, 48, 41, 0.14) 55%, rgba(0, 0, 0, 0.08) 100%)",
     badgeClass: "border-[#7a9e8b]/45 bg-[#1a2620]/85 text-[#c8e0d2]",
     labelClass: "text-[#9ec2ae]",
-    valueClass: "text-[#e1efe7]",
+    valueClass: "text-[#ebf6ef]",
     borderHoverClass: "hover:border-[#7a9e8b]/45",
     metrics: [
       {
@@ -85,7 +85,7 @@ const PILLAR_CARDS: readonly PillarCard[] = [
       "radial-gradient(ellipse 85% 75% at 50% 42%, rgba(115, 144, 181, 0.24) 0%, rgba(28, 38, 52, 0.14) 55%, rgba(0, 0, 0, 0.08) 100%)",
     badgeClass: "border-[#7390b5]/45 bg-[#18212e]/85 text-[#cadbf0]",
     labelClass: "text-[#9eb8dc]",
-    valueClass: "text-[#e1ebf7]",
+    valueClass: "text-[#eaf2fc]",
     borderHoverClass: "hover:border-[#7390b5]/45",
     metrics: [
       {
@@ -122,7 +122,7 @@ const PILLAR_CARDS: readonly PillarCard[] = [
       "radial-gradient(ellipse 85% 75% at 50% 42%, rgba(168, 114, 106, 0.24) 0%, rgba(48, 30, 29, 0.16) 55%, rgba(0, 0, 0, 0.08) 100%)",
     badgeClass: "border-[#a8726a]/45 bg-[#2b1d1d]/85 text-[#ebd0ca]",
     labelClass: "text-[#d4a39a]",
-    valueClass: "text-[#f2e2de]",
+    valueClass: "text-[#f9ebe7]",
     borderHoverClass: "hover:border-[#a8726a]/45",
     metrics: [
       {
@@ -236,37 +236,37 @@ export function HeritageSection() {
                 {/* Dominant 3-level specification hierarchy */}
                 <div className="mt-7 pb-7">
                   {/* Primary hero metric */}
-                  <div className="border-t border-white/[0.10] pt-5 pb-6">
+                  <div className="border-t border-white/[0.11] pt-5 pb-6">
                     <span
-                      className={`block text-[10px] font-medium uppercase tracking-[0.26em] sm:text-[11px] ${card.labelClass}`}
-                    >
-                      {card.metrics[0].label}
-                    </span>
-                    <span
-                      className={`mt-1.5 block font-sans text-[48px] leading-[0.95] font-semibold tabular-nums tracking-[-0.03em] sm:text-[54px] md:text-[44px] lg:text-[50px] xl:text-[58px] ${card.valueClass}`}
+                      className={`block font-sans text-[56px] leading-[0.88] font-bold tabular-nums tracking-[-0.04em] sm:text-[64px] md:text-[50px] lg:text-[58px] xl:text-[68px] ${card.valueClass}`}
                     >
                       {card.metrics[0].value}
                     </span>
-                    <p className="mt-2.5 text-[13px] leading-5 text-muted-foreground xl:text-[15px]">
+                    <span
+                      className={`mt-3 block text-[10px] font-medium uppercase tracking-[0.28em] sm:text-[11px] ${card.labelClass}`}
+                    >
+                      {card.metrics[0].label}
+                    </span>
+                    <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground/90 xl:text-sm">
                       {card.metrics[0].caption}
                     </p>
                   </div>
 
                   {/* Secondary bold metrics */}
-                  <div className="grid grid-cols-2 gap-5 border-t border-white/[0.10] pt-5 md:grid-cols-1 md:gap-5 lg:grid-cols-2 lg:gap-4">
+                  <div className="grid grid-cols-2 gap-5 border-t border-white/[0.11] pt-5 md:grid-cols-1 md:gap-6 lg:grid-cols-2 lg:gap-4">
                     {card.metrics.slice(1).map((metric) => (
                       <div key={`${card.id}-${metric.label}`} className="min-w-0">
                         <span
-                          className={`block text-[10px] font-medium uppercase tracking-[0.24em] ${card.labelClass}`}
-                        >
-                          {metric.label}
-                        </span>
-                        <span
-                          className={`mt-1.5 block font-sans text-[38px] leading-[0.98] font-semibold tabular-nums tracking-[-0.025em] sm:text-[42px] md:text-[38px] lg:text-[38px] xl:text-[46px] ${card.valueClass}`}
+                          className={`block font-sans text-[44px] leading-[0.9] font-bold tabular-nums tracking-[-0.035em] sm:text-[50px] md:text-[42px] lg:text-[44px] xl:text-[54px] ${card.valueClass}`}
                         >
                           {metric.value}
                         </span>
-                        <p className="mt-2 text-[13px] leading-5 text-muted-foreground xl:text-sm">
+                        <span
+                          className={`mt-2.5 block text-[10px] font-medium uppercase tracking-[0.26em] ${card.labelClass}`}
+                        >
+                          {metric.label}
+                        </span>
+                        <p className="mt-1 text-[12px] leading-5 text-muted-foreground/85 xl:text-[13px]">
                           {metric.caption}
                         </p>
                       </div>
