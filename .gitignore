@@ -16,6 +16,16 @@ dist-ssr
 .nitro
 *.local
 
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Vercel & platform metadata
+.vercel
+.aistudio/
+.lovable/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

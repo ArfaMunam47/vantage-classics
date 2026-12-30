@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Compass, Globe, Headphones, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import faqStudioClassic from "@/assets/images/faq_studio_classic_1798066549015.jpg";
 import { RevealOnScroll } from "@/components/sections/RevealOnScroll";
@@ -8,6 +8,13 @@ interface FaqItem {
   readonly number: string;
   readonly question: string;
   readonly answer: string;
+}
+
+interface ArchivePillarItem {
+  readonly number: string;
+  readonly label: string;
+  readonly subtitle: string;
+  readonly Icon: typeof Headphones;
 }
 
 const FAQ_ITEMS: readonly FaqItem[] = [
@@ -69,6 +76,48 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   },
 ];
 
+const IDENTITY_STRIP_ITEMS: readonly ArchivePillarItem[] = [
+  {
+    number: "01",
+    label: "Expert Support",
+    subtitle: "Archival knowledge & guidance",
+    Icon: Headphones,
+  },
+  {
+    number: "02",
+    label: "Global Reach",
+    subtitle: "Collectors welcomed worldwide",
+    Icon: Globe,
+  },
+  {
+    number: "03",
+    label: "Trust & Heritage",
+    subtitle: "Timeless provenance standards",
+    Icon: ShieldCheck,
+  },
+  {
+    number: "04",
+    label: "Personal Service",
+    subtitle: "Discreet private enquiries",
+    Icon: Compass,
+  },
+];
+
+const RADIAL_TICKS = Array.from({ length: 24 }, (_, idx) => {
+  const angle = (idx * 15 * Math.PI) / 180;
+  const isMajor = idx % 3 === 0;
+  const rInner = isMajor ? 162 : 168;
+  const rOuter = 176;
+  return {
+    key: idx,
+    isMajor,
+    x1: (200 + Math.cos(angle) * rInner).toFixed(2),
+    y1: (200 + Math.sin(angle) * rInner).toFixed(2),
+    x2: (200 + Math.cos(angle) * rOuter).toFixed(2),
+    y2: (200 + Math.sin(angle) * rOuter).toFixed(2),
+  };
+});
+
 export function FaqSection() {
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
   const [imageFailed, setImageFailed] = useState(false);
@@ -97,7 +146,7 @@ export function FaqSection() {
         className="pointer-events-none absolute inset-x-0 top-0 h-px"
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.14) 50%, transparent 100%)",
+            "linear-gradient(90deg, transparent 0%, rgba(206,214,226,0.16) 50%, transparent 100%)",
         }}
       />
 
@@ -107,14 +156,14 @@ export function FaqSection() {
           <div className="flex items-center justify-center gap-4 sm:gap-6">
             <span
               aria-hidden="true"
-              className="h-px w-12 bg-gradient-to-r from-transparent to-white/30 sm:w-28"
+              className="h-px w-12 bg-gradient-to-r from-transparent to-[#c8bba6]/40 sm:w-28"
             />
             <p className="whitespace-nowrap text-[10px] font-normal uppercase tracking-[0.34em] text-silver/80 sm:text-[11px]">
               Frequently Asked Questions
             </p>
             <span
               aria-hidden="true"
-              className="h-px w-12 bg-gradient-to-l from-transparent to-white/30 sm:w-28"
+              className="h-px w-12 bg-gradient-to-l from-transparent to-[#c8bba6]/40 sm:w-28"
             />
           </div>
 
@@ -130,9 +179,9 @@ export function FaqSection() {
           </p>
         </RevealOnScroll>
 
-        {/* Balanced two-column unit: compact intro + prominent car directly underneath | accordion */}
+        {/* Balanced two-column editorial unit */}
         <div className="mt-14 grid items-start gap-12 lg:mt-16 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 xl:gap-16">
-          {/* Left column: single cohesive visual unit with zero excessive vertical gap */}
+          {/* Left column: editorial intro + cinematic blended vehicle framed by subtle archival graphics */}
           <RevealOnScroll className="flex flex-col">
             <h3 className="text-[clamp(1.95rem,3vw,2.75rem)] font-light leading-[1.12] tracking-[-0.01em] text-foreground [text-wrap:balance]">
               Everything you need to know,{" "}
@@ -149,24 +198,119 @@ export function FaqSection() {
             <div className="mt-6">
               <a
                 href="#contact"
-                className="group inline-flex min-h-[44px] items-center gap-3 rounded-full border border-white/22 bg-white/[0.03] px-6 py-2.5 text-[10px] font-medium uppercase tracking-[0.24em] text-foreground backdrop-blur-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-silver/60 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none"
+                className="group inline-flex min-h-[44px] items-center gap-3 rounded-full border border-white/20 bg-white/[0.025] px-6 py-2.5 text-[10px] font-medium uppercase tracking-[0.24em] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.09)] backdrop-blur-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-[#c8bba6]/55 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none"
               >
                 <span>Still have questions?</span>
                 <ArrowUpRight
-                  className="h-3.5 w-3.5 text-silver transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  className="h-3.5 w-3.5 text-[#cbbba0]/90 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
                   aria-hidden="true"
                 />
               </a>
             </div>
 
-            {/* Dramatic classic coupe photograph positioned directly beneath intro & CTA */}
-            <div className="relative mt-8 w-full overflow-hidden lg:mt-9">
-              <div className="relative aspect-[4/3] w-full overflow-hidden">
+            {/* Cinematic blended coupe hero with ultra-subtle archival circular technical graphic */}
+            <div className="relative mt-10 w-full overflow-x-clip py-4 sm:py-6 lg:mt-12">
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px]">
+                {/* Delicate diffused focal light pool behind the vehicle */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(ellipse 56% 48% at 50% 48%, rgba(206,214,226,0.095) 0%, rgba(196,178,148,0.045) 42%, transparent 72%)",
+                  }}
+                />
+
+                {/* Subtle circular archival technical diagram behind the car */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 400 400"
+                  className="pointer-events-none absolute left-1/2 top-[48%] h-[116%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 opacity-85"
+                >
+                  {/* Outer dial ring */}
+                  <circle
+                    cx="200"
+                    cy="200"
+                    r="176"
+                    fill="none"
+                    stroke="rgba(206,214,226,0.11)"
+                    strokeWidth="0.75"
+                  />
+                  {/* Secondary dashed precision ring */}
+                  <circle
+                    cx="200"
+                    cy="200"
+                    r="146"
+                    fill="none"
+                    stroke="rgba(206,214,226,0.12)"
+                    strokeWidth="0.75"
+                    strokeDasharray="2 7"
+                  />
+                  {/* Inner fine champagne-silver orbital line */}
+                  <circle
+                    cx="200"
+                    cy="200"
+                    r="112"
+                    fill="none"
+                    stroke="rgba(206,190,164,0.14)"
+                    strokeWidth="0.7"
+                  />
+                  {/* Radial archival index ticks */}
+                  {RADIAL_TICKS.map((tick) => (
+                    <line
+                      key={tick.key}
+                      x1={tick.x1}
+                      y1={tick.y1}
+                      x2={tick.x2}
+                      y2={tick.y2}
+                      stroke={tick.isMajor ? "rgba(216,200,174,0.28)" : "rgba(206,214,226,0.14)"}
+                      strokeWidth={tick.isMajor ? "0.95" : "0.65"}
+                    />
+                  ))}
+                  {/* Ultra-fine interrupted archival axis lines */}
+                  <line
+                    x1="12"
+                    y1="200"
+                    x2="48"
+                    y2="200"
+                    stroke="rgba(206,214,226,0.16)"
+                    strokeWidth="0.65"
+                  />
+                  <line
+                    x1="352"
+                    y1="200"
+                    x2="388"
+                    y2="200"
+                    stroke="rgba(206,214,226,0.16)"
+                    strokeWidth="0.65"
+                  />
+                  <line
+                    x1="200"
+                    y1="14"
+                    x2="200"
+                    y2="46"
+                    stroke="rgba(206,214,226,0.16)"
+                    strokeWidth="0.65"
+                  />
+                  <line
+                    x1="200"
+                    y1="354"
+                    x2="200"
+                    y2="386"
+                    stroke="rgba(206,214,226,0.16)"
+                    strokeWidth="0.65"
+                  />
+                  {/* Delicate illuminated champagne focal point on top-right bezel */}
+                  <circle cx="324.4" cy="75.6" r="6" fill="rgba(218,198,166,0.12)" />
+                  <circle cx="324.4" cy="75.6" r="1.9" fill="rgba(226,210,184,0.72)" />
+                </svg>
+
+                {/* Vintage vehicle seamlessly blended into pure #000000 (zero rectangular box) */}
                 {imageFailed ? (
                   <div
                     role="img"
                     aria-label="Dark studio rear three-quarter view of a classic black grand tourer coupe"
-                    className="flex h-full w-full items-center justify-center bg-[radial-gradient(ellipse_62%_55%_at_50%_58%,rgba(143,36,44,0.16)_0%,rgba(20,22,26,0.32)_54%,transparent_100%)]"
+                    className="relative z-10 flex h-full w-full items-center justify-center"
                   >
                     <span className="font-serif text-2xl italic text-foreground/45">
                       Vantage Classics
@@ -180,33 +324,24 @@ export function FaqSection() {
                     decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setImageFailed(true)}
-                    className="h-full w-full object-cover object-center"
+                    className="relative z-10 h-full w-full object-cover object-center"
                     style={{
+                      mixBlendMode: "lighten",
                       WebkitMaskImage:
-                        "radial-gradient(ellipse 92% 88% at 50% 56%, #000 58%, rgba(0,0,0,0.45) 82%, transparent 100%)",
+                        "radial-gradient(ellipse 86% 80% at 50% 54%, #000 54%, rgba(0,0,0,0.42) 78%, transparent 98%)",
                       maskImage:
-                        "radial-gradient(ellipse 92% 88% at 50% 56%, #000 58%, rgba(0,0,0,0.45) 82%, transparent 100%)",
+                        "radial-gradient(ellipse 86% 80% at 50% 54%, #000 54%, rgba(0,0,0,0.42) 78%, transparent 98%)",
                     }}
                   />
                 )}
-
-                {/* Controlled black edge blend keeping the car crisp and dominant */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(180deg, #000000 0%, transparent 22%, transparent 80%, #000000 100%), linear-gradient(90deg, #000000 0%, transparent 12%, transparent 88%, #000000 100%)",
-                  }}
-                />
               </div>
             </div>
           </RevealOnScroll>
 
-          {/* Right column: clean sans-serif accordion panels, all closed by default */}
+          {/* Right column: refined dark charcoal-black accordion items with metallic-grey borders */}
           <RevealOnScroll>
             <div
-              className="flex flex-col gap-3"
+              className="flex flex-col gap-3.5"
               role="list"
               aria-label="Frequently asked questions"
             >
@@ -219,73 +354,104 @@ export function FaqSection() {
                   <div
                     key={item.id}
                     role="listitem"
-                    className={`rounded-[16px] border backdrop-blur-md transition-[border-color,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                    className={`group/faq relative rounded-2xl p-[1px] transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
                       isOpen
-                        ? "border-white/[0.34] bg-[linear-gradient(180deg,rgba(255,255,255,0.06)_0%,rgba(255,255,255,0.02)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
-                        : "border-white/[0.12] bg-[rgba(255,255,255,0.02)] hover:border-white/[0.26] hover:bg-[rgba(255,255,255,0.038)]"
+                        ? "bg-[linear-gradient(135deg,rgba(206,214,226,0.38)_0%,rgba(196,178,148,0.22)_46%,rgba(112,118,130,0.22)_100%)] shadow-[0_14px_38px_-18px_rgba(0,0,0,0.95)]"
+                        : "bg-[linear-gradient(135deg,rgba(154,162,174,0.2)_0%,rgba(92,98,108,0.14)_52%,rgba(128,134,146,0.16)_100%)] hover:bg-[linear-gradient(135deg,rgba(212,218,228,0.38)_0%,rgba(196,178,148,0.22)_50%,rgba(128,136,148,0.24)_100%)]"
                     }`}
                   >
-                    <h3 className="m-0">
-                      <button
-                        id={triggerId}
-                        type="button"
-                        aria-expanded={isOpen}
-                        aria-controls={panelId}
-                        onClick={() => toggleItem(item.id)}
-                        className="group flex min-h-[58px] w-full cursor-pointer items-center justify-between gap-4 rounded-[16px] px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver focus-visible:ring-inset sm:px-6 sm:py-[18px]"
-                      >
-                        <span className="flex items-center gap-3.5 pr-2 sm:gap-4">
-                          <span
-                            aria-hidden="true"
-                            className="shrink-0 text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground/70 tabular-nums transition-colors duration-300 group-hover:text-silver"
-                          >
-                            {item.number}
-                          </span>
-                          <span
-                            className={`font-sans text-[15px] font-medium leading-snug tracking-[0.005em] transition-colors duration-300 sm:text-[16px] ${
-                              isOpen
-                                ? "text-foreground"
-                                : "text-foreground/90 group-hover:text-foreground"
-                            }`}
-                          >
-                            {item.question}
-                          </span>
-                        </span>
-
-                        {/* Refined minimal plus / minus control */}
-                        <span
-                          aria-hidden="true"
-                          className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-[border-color,background-color] duration-300 motion-reduce:transition-none sm:h-8 sm:w-8 ${
-                            isOpen
-                              ? "border-foreground/65 bg-white/[0.08]"
-                              : "border-white/30 bg-transparent group-hover:border-foreground/70"
-                          }`}
-                        >
-                          <span className="h-[1.25px] w-3 bg-foreground" />
-                          <span
-                            className={`absolute h-3 w-[1.25px] bg-foreground transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
-                              isOpen ? "rotate-90 opacity-0" : "rotate-0 opacity-100"
-                            }`}
-                          />
-                        </span>
-                      </button>
-                    </h3>
-
+                    {/* Inner dark charcoal-black panel */}
                     <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={triggerId}
-                      aria-hidden={!isOpen}
-                      className={`grid transition-[grid-template-rows,opacity] duration-[300ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
-                        isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      className={`relative overflow-hidden rounded-[15px] transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                        isOpen
+                          ? "bg-[linear-gradient(180deg,#0c0d10_0%,#07080a_100%)]"
+                          : "bg-[#07080a] group-hover/faq:bg-[#090a0d]"
                       }`}
                     >
-                      <div className="overflow-hidden">
-                        <div className="px-5 pb-5 pt-0 sm:px-6 sm:pb-6">
-                          <div className="border-t border-white/[0.08] pt-3.5 sm:ml-8">
-                            <p className="max-w-[60ch] font-sans text-[14px] leading-[1.72] text-muted-foreground">
-                              {item.answer}
-                            </p>
+                      {/* Delicate top-edge metallic reflection visible strictly on hover or when open */}
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute left-1/2 top-0 h-px w-[52%] -translate-x-1/2 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                          isOpen ? "opacity-90" : "opacity-0 group-hover/faq:opacity-85"
+                        }`}
+                        style={{
+                          background:
+                            "linear-gradient(90deg, transparent 0%, rgba(218,204,180,0.72) 50%, transparent 100%)",
+                        }}
+                      />
+
+                      <h3 className="m-0">
+                        <button
+                          id={triggerId}
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => toggleItem(item.id)}
+                          className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-4 rounded-[15px] px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver focus-visible:ring-inset sm:px-6 sm:py-[18px]"
+                        >
+                          <span className="flex items-center gap-4 pr-2 sm:gap-5">
+                            <span
+                              aria-hidden="true"
+                              className={`shrink-0 text-[10px] font-medium uppercase tracking-[0.26em] tabular-nums transition-colors duration-300 ${
+                                isOpen
+                                  ? "text-[#cbbba0]"
+                                  : "text-silver/50 group-hover/faq:text-[#cbbba0]"
+                              }`}
+                            >
+                              {item.number}
+                            </span>
+                            <span
+                              className={`font-sans text-[15px] font-medium leading-snug tracking-[0.006em] transition-colors duration-300 sm:text-[16px] ${
+                                isOpen
+                                  ? "text-white"
+                                  : "text-foreground/88 group-hover/faq:text-white"
+                              }`}
+                            >
+                              {item.question}
+                            </span>
+                          </span>
+
+                          {/* Refined aligned plus / minus control */}
+                          <span
+                            aria-hidden="true"
+                            className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-[border-color,background-color] duration-300 motion-reduce:transition-none sm:h-8 sm:w-8 ${
+                              isOpen
+                                ? "border-[#c8bba6]/65 bg-white/[0.06]"
+                                : "border-white/22 bg-transparent group-hover/faq:border-silver/60"
+                            }`}
+                          >
+                            <span
+                              className={`h-[1.2px] w-3 transition-colors duration-300 ${
+                                isOpen
+                                  ? "bg-[#e3d7c3]"
+                                  : "bg-foreground/85 group-hover/faq:bg-white"
+                              }`}
+                            />
+                            <span
+                              className={`absolute h-3 w-[1.2px] bg-foreground/85 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/faq:bg-white motion-reduce:transition-none ${
+                                isOpen ? "rotate-90 opacity-0" : "rotate-0 opacity-100"
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      </h3>
+
+                      <div
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={triggerId}
+                        aria-hidden={!isOpen}
+                        className={`grid transition-[grid-template-rows,opacity] duration-[300ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                          isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="px-5 pb-5 pt-0 sm:px-6 sm:pb-6">
+                            <div className="border-t border-white/[0.08] pt-3.5 sm:ml-10">
+                              <p className="max-w-[60ch] font-sans text-[14px] leading-[1.74] text-muted-foreground">
+                                {item.answer}
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -296,6 +462,35 @@ export function FaqSection() {
             </div>
           </RevealOnScroll>
         </div>
+
+        {/* Restrained archival bottom brand identity strip */}
+        <RevealOnScroll className="mt-20 border-t border-white/[0.09] pt-10 md:mt-24 md:pt-12">
+          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-white/[0.08]">
+            {IDENTITY_STRIP_ITEMS.map(({ number, label, subtitle, Icon }) => (
+              <div
+                key={number}
+                className="flex items-start gap-4 lg:px-7 first:lg:pl-0 last:lg:pr-0"
+              >
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.02]">
+                  <Icon
+                    className="h-4 w-4 text-[#cbbba0]/85"
+                    strokeWidth={1.45}
+                    aria-hidden="true"
+                  />
+                </span>
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.26em] text-foreground/90">
+                    <span className="text-[9px] text-silver/50 tabular-nums">{number}</span>
+                    <span className="truncate">{label}</span>
+                  </p>
+                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground/85">
+                    {subtitle}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </RevealOnScroll>
       </div>
     </section>
   );

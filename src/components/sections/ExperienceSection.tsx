@@ -879,151 +879,344 @@ export function ExperienceSection() {
           })}
         </aside>
 
-        {/* Main smoked-glass configurator shell */}
-        <div className="relative w-full overflow-hidden rounded-[26px] border border-white/12 bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-1px_0_rgba(255,255,255,0.04),0_32px_100px_rgba(0,0,0,0.92)] backdrop-blur-2xl sm:rounded-[30px]">
-          {/* Restrained specular top-edge reflection so smoked glass reads cleanly against pure #000000 */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.01) 30%, transparent 56%)",
-            }}
-          />
+        {/* Main smoked-glass configurator shell with 4-layer monochromatic metallic-grey border */}
+        <div
+          className="relative w-full rounded-[26px] p-[1px] sm:rounded-[30px]"
+          style={{
+            background:
+              "linear-gradient(155deg, rgba(204,210,220,0.46) 0%, rgba(92,98,108,0.28) 28%, rgba(138,144,154,0.34) 52%, rgba(68,72,80,0.26) 78%, rgba(168,174,184,0.4) 100%)",
+            boxShadow:
+              "0 0 0 1px rgba(136,142,152,0.12), 0 0 42px -10px rgba(182,188,200,0.16), 0 30px 96px rgba(0,0,0,0.94)",
+          }}
+        >
+          <div className="relative w-full overflow-hidden rounded-[25px] bg-[#090909] shadow-[inset_0_1px_0_rgba(226,232,240,0.24),inset_0_-1px_0_rgba(160,166,176,0.08),inset_1px_0_0_rgba(206,212,222,0.09),inset_-1px_0_0_rgba(206,212,222,0.09)] backdrop-blur-2xl sm:rounded-[29px]">
+            {/* Layer 4 — subtle dimensional upper and side metallic edge reflections */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-0 z-20 h-px w-[58%] -translate-x-1/2"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent 0%, rgba(218,224,232,0.52) 50%, transparent 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-[14%] z-20 h-[32%] w-px"
+              style={{
+                background:
+                  "linear-gradient(180deg, transparent 0%, rgba(196,202,212,0.36) 50%, transparent 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[16%] right-0 z-20 h-[26%] w-px"
+              style={{
+                background:
+                  "linear-gradient(180deg, transparent 0%, rgba(176,182,192,0.28) 50%, transparent 100%)",
+              }}
+            />
+            {/* Restrained specular top-edge reflection so smoked glass reads cleanly against pure #000000 */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(135deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.01) 30%, transparent 56%)",
+              }}
+            />
 
-          <div className="relative z-10 flex flex-col p-5 sm:p-7 lg:p-8">
-            {/* TOP BAR */}
-            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
-              <div className="flex items-baseline gap-2.5">
-                <span className="font-serif text-xl italic text-foreground">Vantage</span>
-                <span className="text-[9px] uppercase tracking-[0.34em] text-muted-foreground">
-                  Configurator
-                </span>
-              </div>
+            <div className="relative z-10 flex flex-col p-5 sm:p-7 lg:p-8">
+              {/* TOP BAR */}
+              <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-serif text-xl italic text-foreground">Vantage</span>
+                  <span className="text-[9px] uppercase tracking-[0.34em] text-muted-foreground">
+                    Configurator
+                  </span>
+                </div>
 
-              <nav
-                aria-label="Configurator sections"
-                className="flex flex-wrap items-center gap-1 rounded-full border border-white/[0.09] bg-black/35 p-1 backdrop-blur-xl"
-              >
-                {NAV_TABS.map(({ id, label }) => {
-                  const active = activeTab === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setActiveTab(id)}
-                      aria-current={active ? "page" : undefined}
-                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[10px] uppercase tracking-[0.22em] transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:px-4 ${
-                        active
-                          ? "bg-white/[0.12] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </nav>
-
-              <button
-                type="button"
-                aria-label="Switch archive vehicle"
-                title="Switch archive vehicle"
-                onClick={() => setActiveTab(activeTab === "overview" ? "wheels" : "overview")}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-foreground/85 transition-colors duration-300 hover:border-white/25 hover:bg-white/[0.1] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
-              >
-                <LayoutGrid className="h-4 w-4" strokeWidth={1.6} />
-              </button>
-            </header>
-
-            {/* MAIN BODY: Left customization column + Right hero vehicle stage */}
-            <div className="mt-6 grid items-stretch gap-7 lg:mt-7 lg:grid-cols-[345px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[365px_minmax(0,1fr)]">
-              {/* LEFT CONFIGURATION COLUMN */}
-              <div className="order-2 flex flex-col justify-between gap-6 lg:order-1">
-                <div>
-                  {/* Vehicle identity header */}
-                  <div className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="mt-2.5 h-2.5 w-2.5 shrink-0 rounded-full bg-silver shadow-[0_0_0_4px_rgba(255,255,255,0.08)]"
-                    />
-                    <div className="min-w-0">
-                      <h2
-                        id="experience-title"
-                        className="font-sans text-2xl leading-[1.1] font-light uppercase tracking-[0.02em] text-foreground sm:text-3xl"
+                <nav
+                  aria-label="Configurator sections"
+                  className="flex flex-wrap items-center gap-1 rounded-full border border-white/[0.09] bg-black/35 p-1 backdrop-blur-xl"
+                >
+                  {NAV_TABS.map(({ id, label }) => {
+                    const active = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setActiveTab(id)}
+                        aria-current={active ? "page" : undefined}
+                        className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[10px] uppercase tracking-[0.22em] transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:px-4 ${
+                          active
+                            ? "bg-white/[0.12] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
                       >
-                        <span className="text-foreground/85">{vehicle.maker}</span>{" "}
-                        <span className="font-serif font-normal normal-case italic text-silver">
-                          {vehicle.model}
-                        </span>
-                      </h2>
-                      <p className="mt-1.5 text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                        {vehicle.year} · {vehicle.variant} · {vehicle.power}
-                      </p>
-                    </div>
-                  </div>
+                        {label}
+                      </button>
+                    );
+                  })}
+                </nav>
 
-                  {/* Active configuration panel */}
-                  <div className="mt-6 transition-opacity duration-300">
-                    {activeTab === "wheels" && (
-                      <div className="space-y-5">
-                        {/* Wheels header + real spec readouts */}
-                        <div>
-                          <div className="mb-3 flex items-center justify-between">
+                <button
+                  type="button"
+                  aria-label="Switch archive vehicle"
+                  title="Switch archive vehicle"
+                  onClick={() => setActiveTab(activeTab === "overview" ? "wheels" : "overview")}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-foreground/85 transition-colors duration-300 hover:border-white/25 hover:bg-white/[0.1] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                >
+                  <LayoutGrid className="h-4 w-4" strokeWidth={1.6} />
+                </button>
+              </header>
+
+              {/* MAIN BODY: Left customization column + Right hero vehicle stage */}
+              <div className="mt-6 grid items-stretch gap-7 lg:mt-7 lg:grid-cols-[345px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[365px_minmax(0,1fr)]">
+                {/* LEFT CONFIGURATION COLUMN */}
+                <div className="order-2 flex flex-col justify-between gap-6 lg:order-1">
+                  <div>
+                    {/* Vehicle identity header */}
+                    <div className="flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="mt-2.5 h-2.5 w-2.5 shrink-0 rounded-full bg-silver shadow-[0_0_0_4px_rgba(255,255,255,0.08)]"
+                      />
+                      <div className="min-w-0">
+                        <h2
+                          id="experience-title"
+                          className="font-sans text-2xl leading-[1.1] font-light uppercase tracking-[0.02em] text-foreground sm:text-3xl"
+                        >
+                          <span className="text-foreground/85">{vehicle.maker}</span>{" "}
+                          <span className="font-serif font-normal normal-case italic text-silver">
+                            {vehicle.model}
+                          </span>
+                        </h2>
+                        <p className="mt-1.5 text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
+                          {vehicle.year} · {vehicle.variant} · {vehicle.power}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Active configuration panel */}
+                    <div className="mt-6 transition-opacity duration-300">
+                      {activeTab === "wheels" && (
+                        <div className="space-y-5">
+                          {/* Wheels header + real spec readouts */}
+                          <div>
+                            <div className="mb-3 flex items-center justify-between">
+                              <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
+                                Wheels
+                              </h3>
+                              <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
+                                {selectedWheel.finish}
+                              </span>
+                            </div>
+
+                            <div className="mb-3 grid grid-cols-2 gap-2.5">
+                              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5">
+                                <div>
+                                  <p className="text-[8px] uppercase tracking-[0.22em] text-muted-foreground">
+                                    Fitment
+                                  </p>
+                                  <p className="mt-0.5 text-xs font-medium tracking-wide text-foreground">
+                                    {vehicle.pcdSpec}
+                                  </p>
+                                </div>
+                                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                              </div>
+                              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5">
+                                <div>
+                                  <p className="text-[8px] uppercase tracking-[0.22em] text-muted-foreground">
+                                    Diameter
+                                  </p>
+                                  <p className="mt-0.5 text-xs font-medium tracking-wide text-foreground">
+                                    {vehicle.diameterSpec}
+                                  </p>
+                                </div>
+                                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2.5">
+                              {visibleWheelPair.map((wheel) => {
+                                const active = wheel.id === selectedWheelId;
+                                return (
+                                  <button
+                                    key={wheel.id}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => setSelectedWheelId(wheel.id)}
+                                    className={`group flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
+                                      active
+                                        ? "border-silver/55 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                                        : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
+                                    }`}
+                                  >
+                                    <div className="flex w-full items-center justify-between gap-2">
+                                      <span className="truncate text-[10px] font-medium text-foreground">
+                                        {wheel.name}
+                                      </span>
+                                      <span
+                                        className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                                          active
+                                            ? "border-foreground bg-foreground text-background"
+                                            : "border-white/25"
+                                        }`}
+                                      >
+                                        {active && (
+                                          <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
+                                        )}
+                                      </span>
+                                    </div>
+                                    <span className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
+                                      {wheel.series}
+                                    </span>
+                                    <div className="mt-2.5 flex w-full justify-center">
+                                      <WheelGlyph design={wheel.design} />
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Exterior Trim row directly underneath */}
+                          <div>
+                            <div className="mb-3 flex items-center justify-between">
+                              <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
+                                Exterior Trim
+                              </h3>
+                              <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
+                                {selectedTrim.name}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5">
+                              {TRIM_OPTIONS.slice(0, 2).map((trim) => {
+                                const active = trim.id === selectedTrimId;
+                                return (
+                                  <button
+                                    key={trim.id}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => setSelectedTrimId(trim.id)}
+                                    className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
+                                      active
+                                        ? "border-silver/55 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                                        : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
+                                    }`}
+                                  >
+                                    <div className="flex w-full items-center justify-between gap-2">
+                                      <span className="truncate text-[10px] font-medium text-foreground">
+                                        {trim.name}
+                                      </span>
+                                      <span
+                                        className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                                          active
+                                            ? "border-foreground bg-foreground text-background"
+                                            : "border-white/25"
+                                        }`}
+                                      >
+                                        {active && (
+                                          <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
+                                        )}
+                                      </span>
+                                    </div>
+                                    <span className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
+                                      {trim.finish}
+                                    </span>
+                                    <div className="mt-3 w-full">
+                                      <TrimSwatchPreview swatch={trim.swatch} />
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {activeTab === "overview" && (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
                             <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
-                              Wheels
+                              Select Vehicle
                             </h3>
                             <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                              {selectedWheel.finish}
+                              {CONFIG_VEHICLES.length} Classics
                             </span>
                           </div>
-
-                          <div className="mb-3 grid grid-cols-2 gap-2.5">
-                            <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5">
-                              <div>
-                                <p className="text-[8px] uppercase tracking-[0.22em] text-muted-foreground">
-                                  Fitment
-                                </p>
-                                <p className="mt-0.5 text-xs font-medium tracking-wide text-foreground">
-                                  {vehicle.pcdSpec}
-                                </p>
-                              </div>
-                              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                            </div>
-                            <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5">
-                              <div>
-                                <p className="text-[8px] uppercase tracking-[0.22em] text-muted-foreground">
-                                  Diameter
-                                </p>
-                                <p className="mt-0.5 text-xs font-medium tracking-wide text-foreground">
-                                  {vehicle.diameterSpec}
-                                </p>
-                              </div>
-                              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2.5">
-                            {visibleWheelPair.map((wheel) => {
-                              const active = wheel.id === selectedWheelId;
+                          <div className="grid max-h-[260px] grid-cols-2 gap-2.5 overflow-y-auto pr-1">
+                            {CONFIG_VEHICLES.map((item, idx) => {
+                              const active = idx === activeVehicleIndex;
+                              const thumb = item.views[0]!;
                               return (
                                 <button
-                                  key={wheel.id}
+                                  key={item.id}
                                   type="button"
                                   aria-pressed={active}
-                                  onClick={() => setSelectedWheelId(wheel.id)}
-                                  className={`group flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
+                                  onClick={() => selectVehicle(idx)}
+                                  className={`flex cursor-pointer flex-col rounded-2xl border p-2.5 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
                                     active
-                                      ? "border-silver/55 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                                      ? "border-silver/55 bg-white/[0.1]"
+                                      : "border-white/10 bg-white/[0.035] hover:border-white/22 hover:bg-white/[0.07]"
+                                  }`}
+                                >
+                                  <div className="aspect-[16/9] w-full overflow-hidden rounded-lg bg-black/80">
+                                    <img
+                                      src={thumb.image}
+                                      alt={thumb.alt}
+                                      className="h-full w-full object-contain"
+                                    />
+                                  </div>
+                                  <p className="mt-2 truncate text-[10px] font-medium text-foreground">
+                                    {item.model}
+                                  </p>
+                                  <p className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
+                                    {item.maker} · {item.year}
+                                  </p>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-xs leading-6 text-muted-foreground">
+                            {vehicle.description}
+                          </p>
+                        </div>
+                      )}
+
+                      {activeTab === "exterior" && (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
+                              Exterior Finish
+                            </h3>
+                            <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
+                              Enquiry Preference
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            {PAINT_OPTIONS.map((paint) => {
+                              const active = paint.id === selectedPaintId;
+                              return (
+                                <button
+                                  key={paint.id}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setSelectedPaintId(paint.id)}
+                                  className={`flex cursor-pointer flex-col rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
+                                    active
+                                      ? "border-silver/55 bg-white/[0.1]"
                                       : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
                                   }`}
                                 >
                                   <div className="flex w-full items-center justify-between gap-2">
-                                    <span className="truncate text-[10px] font-medium text-foreground">
-                                      {wheel.name}
-                                    </span>
                                     <span
-                                      className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                                      className="h-8 w-8 rounded-full border border-white/20 shadow-inner"
+                                      style={{ background: paint.swatch }}
+                                      aria-hidden="true"
+                                    />
+                                    <span
+                                      className={`flex h-3.5 w-3.5 items-center justify-center rounded-full border ${
                                         active
                                           ? "border-foreground bg-foreground text-background"
                                           : "border-white/25"
@@ -1034,30 +1227,36 @@ export function ExperienceSection() {
                                       )}
                                     </span>
                                   </div>
-                                  <span className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-                                    {wheel.series}
-                                  </span>
-                                  <div className="mt-2.5 flex w-full justify-center">
-                                    <WheelGlyph design={wheel.design} />
-                                  </div>
+                                  <p className="mt-3 text-[11px] font-medium text-foreground">
+                                    {paint.name}
+                                  </p>
+                                  <p className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
+                                    {paint.finish}
+                                  </p>
                                 </button>
                               );
                             })}
                           </div>
+                          <p className="text-xs leading-6 text-muted-foreground">
+                            Archive photography retains each vehicle&apos;s authentic factory
+                            finish; your preferred exterior specification is included in your
+                            enquiry brief.
+                          </p>
                         </div>
+                      )}
 
-                        {/* Exterior Trim row directly underneath */}
-                        <div>
-                          <div className="mb-3 flex items-center justify-between">
+                      {activeTab === "trim" && (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
                             <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
                               Exterior Trim
                             </h3>
                             <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                              {selectedTrim.name}
+                              {selectedTrim.finish}
                             </span>
                           </div>
                           <div className="grid grid-cols-2 gap-2.5">
-                            {TRIM_OPTIONS.slice(0, 2).map((trim) => {
+                            {TRIM_OPTIONS.map((trim) => {
                               const active = trim.id === selectedTrimId;
                               return (
                                 <button
@@ -1093,509 +1292,352 @@ export function ExperienceSection() {
                                   <div className="mt-3 w-full">
                                     <TrimSwatchPreview swatch={trim.swatch} />
                                   </div>
+                                  <span className="mt-2.5 text-[10px] leading-snug text-muted-foreground/85">
+                                    {trim.note}
+                                  </span>
                                 </button>
                               );
                             })}
                           </div>
+                          <p className="text-xs leading-6 text-muted-foreground">
+                            Archive photography retains each vehicle&apos;s authentic factory
+                            brightwork; your chosen trim finish is recorded in the enquiry brief.
+                          </p>
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {activeTab === "overview" && (
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
-                            Select Vehicle
-                          </h3>
-                          <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                            {CONFIG_VEHICLES.length} Classics
-                          </span>
-                        </div>
-                        <div className="grid max-h-[260px] grid-cols-2 gap-2.5 overflow-y-auto pr-1">
-                          {CONFIG_VEHICLES.map((item, idx) => {
-                            const active = idx === activeVehicleIndex;
-                            const thumb = item.views[0]!;
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => selectVehicle(idx)}
-                                className={`flex cursor-pointer flex-col rounded-2xl border p-2.5 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
-                                  active
-                                    ? "border-silver/55 bg-white/[0.1]"
-                                    : "border-white/10 bg-white/[0.035] hover:border-white/22 hover:bg-white/[0.07]"
-                                }`}
-                              >
-                                <div className="aspect-[16/9] w-full overflow-hidden rounded-lg bg-black/80">
-                                  <img
-                                    src={thumb.image}
-                                    alt={thumb.alt}
-                                    className="h-full w-full object-contain"
-                                  />
-                                </div>
-                                <p className="mt-2 truncate text-[10px] font-medium text-foreground">
-                                  {item.model}
-                                </p>
-                                <p className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-                                  {item.maker} · {item.year}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <p className="text-xs leading-6 text-muted-foreground">
-                          {vehicle.description}
-                        </p>
-                      </div>
-                    )}
-
-                    {activeTab === "exterior" && (
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
-                            Exterior Finish
-                          </h3>
-                          <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                            Enquiry Preference
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          {PAINT_OPTIONS.map((paint) => {
-                            const active = paint.id === selectedPaintId;
-                            return (
-                              <button
-                                key={paint.id}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => setSelectedPaintId(paint.id)}
-                                className={`flex cursor-pointer flex-col rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
-                                  active
-                                    ? "border-silver/55 bg-white/[0.1]"
-                                    : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
-                                }`}
-                              >
-                                <div className="flex w-full items-center justify-between gap-2">
-                                  <span
-                                    className="h-8 w-8 rounded-full border border-white/20 shadow-inner"
-                                    style={{ background: paint.swatch }}
-                                    aria-hidden="true"
-                                  />
-                                  <span
-                                    className={`flex h-3.5 w-3.5 items-center justify-center rounded-full border ${
-                                      active
-                                        ? "border-foreground bg-foreground text-background"
-                                        : "border-white/25"
-                                    }`}
-                                  >
-                                    {active && <Check className="h-2.5 w-2.5" strokeWidth={2.5} />}
-                                  </span>
-                                </div>
-                                <p className="mt-3 text-[11px] font-medium text-foreground">
-                                  {paint.name}
-                                </p>
-                                <p className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-                                  {paint.finish}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <p className="text-xs leading-6 text-muted-foreground">
-                          Archive photography retains each vehicle&apos;s authentic factory finish;
-                          your preferred exterior specification is included in your enquiry brief.
-                        </p>
-                      </div>
-                    )}
-
-                    {activeTab === "trim" && (
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
-                            Exterior Trim
-                          </h3>
-                          <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                            {selectedTrim.finish}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          {TRIM_OPTIONS.map((trim) => {
-                            const active = trim.id === selectedTrimId;
-                            return (
-                              <button
-                                key={trim.id}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => setSelectedTrimId(trim.id)}
-                                className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
-                                  active
-                                    ? "border-silver/55 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-                                    : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
-                                }`}
-                              >
-                                <div className="flex w-full items-center justify-between gap-2">
-                                  <span className="truncate text-[10px] font-medium text-foreground">
+                      {activeTab === "interior" && (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
+                              Interior Upholstery
+                            </h3>
+                            <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
+                              Cabin Trim
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            {INTERIOR_OPTIONS.map((trim) => {
+                              const active = trim.id === selectedInteriorId;
+                              return (
+                                <button
+                                  key={trim.id}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setSelectedInteriorId(trim.id)}
+                                  className={`flex cursor-pointer flex-col rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
+                                    active
+                                      ? "border-silver/55 bg-white/[0.1]"
+                                      : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
+                                  }`}
+                                >
+                                  <div className="flex w-full items-center justify-between gap-2">
+                                    <span
+                                      className="h-8 w-8 rounded-lg border border-white/20"
+                                      style={{ background: trim.swatch }}
+                                      aria-hidden="true"
+                                    />
+                                    <span
+                                      className={`flex h-3.5 w-3.5 items-center justify-center rounded-full border ${
+                                        active
+                                          ? "border-foreground bg-foreground text-background"
+                                          : "border-white/25"
+                                      }`}
+                                    >
+                                      {active && (
+                                        <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
+                                      )}
+                                    </span>
+                                  </div>
+                                  <p className="mt-3 text-[11px] font-medium text-foreground">
                                     {trim.name}
-                                  </span>
-                                  <span
-                                    className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
-                                      active
-                                        ? "border-foreground bg-foreground text-background"
-                                        : "border-white/25"
-                                    }`}
-                                  >
-                                    {active && <Check className="h-2.5 w-2.5" strokeWidth={2.5} />}
-                                  </span>
-                                </div>
-                                <span className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-                                  {trim.finish}
-                                </span>
-                                <div className="mt-3 w-full">
-                                  <TrimSwatchPreview swatch={trim.swatch} />
-                                </div>
-                                <span className="mt-2.5 text-[10px] leading-snug text-muted-foreground/85">
-                                  {trim.note}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <p className="text-xs leading-6 text-muted-foreground">
-                          Archive photography retains each vehicle&apos;s authentic factory
-                          brightwork; your chosen trim finish is recorded in the enquiry brief.
-                        </p>
-                      </div>
-                    )}
-
-                    {activeTab === "interior" && (
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-[11px] uppercase tracking-[0.26em] text-foreground/90">
-                            Interior Upholstery
-                          </h3>
-                          <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                            Cabin Trim
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          {INTERIOR_OPTIONS.map((trim) => {
-                            const active = trim.id === selectedInteriorId;
-                            return (
-                              <button
-                                key={trim.id}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => setSelectedInteriorId(trim.id)}
-                                className={`flex cursor-pointer flex-col rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
-                                  active
-                                    ? "border-silver/55 bg-white/[0.1]"
-                                    : "border-white/10 bg-white/[0.04] hover:border-white/22 hover:bg-white/[0.07]"
-                                }`}
-                              >
-                                <div className="flex w-full items-center justify-between gap-2">
-                                  <span
-                                    className="h-8 w-8 rounded-lg border border-white/20"
-                                    style={{ background: trim.swatch }}
-                                    aria-hidden="true"
-                                  />
-                                  <span
-                                    className={`flex h-3.5 w-3.5 items-center justify-center rounded-full border ${
-                                      active
-                                        ? "border-foreground bg-foreground text-background"
-                                        : "border-white/25"
-                                    }`}
-                                  >
-                                    {active && <Check className="h-2.5 w-2.5" strokeWidth={2.5} />}
-                                  </span>
-                                </div>
-                                <p className="mt-3 text-[11px] font-medium text-foreground">
-                                  {trim.name}
-                                </p>
-                                <p className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-                                  {trim.material}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 border-t border-white/[0.08] pt-4 text-[10px]">
-                          <div>
-                            <p className="uppercase tracking-[0.22em] text-muted-foreground">
-                              Engine
-                            </p>
-                            <p className="mt-1 text-foreground">{vehicle.engine}</p>
+                                  </p>
+                                  <p className="text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
+                                    {trim.material}
+                                  </p>
+                                </button>
+                              );
+                            })}
                           </div>
-                          <div>
-                            <p className="uppercase tracking-[0.22em] text-muted-foreground">
-                              Origin
-                            </p>
-                            <p className="mt-1 text-foreground">{vehicle.origin}</p>
+                          <div className="grid grid-cols-2 gap-2 border-t border-white/[0.08] pt-4 text-[10px]">
+                            <div>
+                              <p className="uppercase tracking-[0.22em] text-muted-foreground">
+                                Engine
+                              </p>
+                              <p className="mt-1 text-foreground">{vehicle.engine}</p>
+                            </div>
+                            <div>
+                              <p className="uppercase tracking-[0.22em] text-muted-foreground">
+                                Origin
+                              </p>
+                              <p className="mt-1 text-foreground">{vehicle.origin}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
+
+                  {/* Compact active wheel row switcher dots when on Wheels tab */}
+                  {activeTab === "wheels" && (
+                    <div className="flex items-center justify-between border-t border-white/[0.08] pt-3">
+                      <span className="text-[9px] uppercase tracking-[0.24em] text-muted-foreground">
+                        More wheel specs
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {WHEEL_OPTIONS.map((wheel) => {
+                          const active = wheel.id === selectedWheelId;
+                          return (
+                            <button
+                              key={wheel.id}
+                              type="button"
+                              title={wheel.name}
+                              aria-label={`Select ${wheel.name}`}
+                              onClick={() => setSelectedWheelId(wheel.id)}
+                              className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 ${
+                                active ? "w-5 bg-silver" : "w-1.5 bg-white/25 hover:bg-white/55"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Compact active wheel row switcher dots when on Wheels tab */}
-                {activeTab === "wheels" && (
-                  <div className="flex items-center justify-between border-t border-white/[0.08] pt-3">
-                    <span className="text-[9px] uppercase tracking-[0.24em] text-muted-foreground">
-                      More wheel specs
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {WHEEL_OPTIONS.map((wheel) => {
-                        const active = wheel.id === selectedWheelId;
+                {/* RIGHT HERO VEHICLE STAGE */}
+                <div className="order-1 flex flex-col justify-between gap-4 lg:order-2">
+                  <div className="relative flex min-h-[270px] flex-1 items-center justify-center sm:min-h-[360px] lg:min-h-[430px]">
+                    {/* Subtle top-right alternate studio angle preview tile (mirrors Reference Image 1) */}
+                    <button
+                      type="button"
+                      onClick={() => setActiveViewIndex(alternateViewIndex)}
+                      title={`Switch to ${alternateView.label}`}
+                      aria-label={`Switch view to ${alternateView.label}`}
+                      className="group absolute top-0 right-0 z-20 hidden w-32 cursor-pointer overflow-hidden rounded-2xl border border-white/15 bg-black/70 p-1 shadow-[0_14px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all duration-300 hover:border-silver/60 sm:block lg:w-36"
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black">
+                        <img
+                          src={alternateView.image}
+                          alt={alternateView.alt}
+                          className="h-full w-full object-cover opacity-85 transition-opacity duration-300 group-hover:opacity-100"
+                          style={{
+                            objectPosition: alternateView.position ?? "center",
+                          }}
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-foreground/90">
+                          <Eye className="h-3.5 w-3.5" strokeWidth={1.7} />
+                        </span>
+                      </div>
+                    </button>
+
+                    {/* Whisper-soft grounded reflection strictly behind the vehicle */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-[12%] left-1/2 h-[22%] w-[72%] -translate-x-1/2 rounded-[50%]"
+                      style={{
+                        background:
+                          "radial-gradient(ellipse at center, rgba(255,255,255,0.065) 0%, transparent 72%)",
+                      }}
+                    />
+
+                    {/* Main high-resolution vehicle image */}
+                    <div
+                      className="relative aspect-[1376/768] w-full max-w-[880px] overflow-hidden"
+                      style={currentView.masked ? SIDE_MASK_STYLE : undefined}
+                    >
+                      <img
+                        ref={heroImgRef}
+                        src={currentView.image}
+                        alt={currentView.alt}
+                        draggable={false}
+                        loading="eager"
+                        decoding="sync"
+                        className={`h-full w-full select-none transition-transform duration-700 ease-out ${
+                          currentView.fit === "cover" ? "object-cover" : "object-contain"
+                        }`}
+                        style={{
+                          objectPosition: currentView.position ?? "center",
+                          transform: currentView.scale ? `scale(${currentView.scale})` : "scale(1)",
+                        }}
+                      />
+                    </div>
+
+                    {/* Minimal view indicator caption centered below vehicle */}
+                    <div className="pointer-events-none absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap text-[9px] uppercase tracking-[0.28em] text-muted-foreground">
+                      <span className="h-px w-5 bg-white/20" aria-hidden="true" />
+                      <span>{currentView.label}</span>
+                      <span className="h-px w-5 bg-white/20" aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  {/* BOTTOM BAR: View thumbnails + Selected spec summary + Price/Enquiry & Action */}
+                  <div className="relative flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 -top-px h-px transition-all duration-300"
+                      style={{ background: selectedTrim.accentLine }}
+                    />
+                    {/* Small vehicle-view thumbnails */}
+                    <div
+                      className="flex items-center gap-2.5"
+                      role="group"
+                      aria-label="Vehicle camera views"
+                    >
+                      {vehicle.views.map((view, idx) => {
+                        const active = idx === activeViewIndex;
                         return (
                           <button
-                            key={wheel.id}
+                            key={view.id}
                             type="button"
-                            title={wheel.name}
-                            aria-label={`Select ${wheel.name}`}
-                            onClick={() => setSelectedWheelId(wheel.id)}
-                            className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 ${
-                              active ? "w-5 bg-silver" : "w-1.5 bg-white/25 hover:bg-white/55"
+                            aria-pressed={active}
+                            aria-label={view.label}
+                            title={view.label}
+                            onClick={() => setActiveViewIndex(idx)}
+                            className={`group relative cursor-pointer overflow-hidden rounded-xl border bg-black/80 p-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
+                              active
+                                ? "border-silver/70 shadow-[0_0_20px_rgba(255,255,255,0.08)]"
+                                : "border-white/12 opacity-65 hover:border-white/30 hover:opacity-100"
                             }`}
-                          />
+                          >
+                            <div className="aspect-[16/10] w-16 overflow-hidden rounded-lg bg-black sm:w-20">
+                              <img
+                                src={view.image}
+                                alt={view.alt}
+                                className="h-full w-full object-cover"
+                                style={{
+                                  objectPosition: view.position ?? "center",
+                                }}
+                              />
+                            </div>
+                          </button>
                         );
                       })}
                     </div>
-                  </div>
-                )}
-              </div>
 
-              {/* RIGHT HERO VEHICLE STAGE */}
-              <div className="order-1 flex flex-col justify-between gap-4 lg:order-2">
-                <div className="relative flex min-h-[270px] flex-1 items-center justify-center sm:min-h-[360px] lg:min-h-[430px]">
-                  {/* Subtle top-right alternate studio angle preview tile (mirrors Reference Image 1) */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewIndex(alternateViewIndex)}
-                    title={`Switch to ${alternateView.label}`}
-                    aria-label={`Switch view to ${alternateView.label}`}
-                    className="group absolute top-0 right-0 z-20 hidden w-32 cursor-pointer overflow-hidden rounded-2xl border border-white/15 bg-black/70 p-1 shadow-[0_14px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all duration-300 hover:border-silver/60 sm:block lg:w-36"
-                  >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black">
-                      <img
-                        src={alternateView.image}
-                        alt={alternateView.alt}
-                        className="h-full w-full object-cover opacity-85 transition-opacity duration-300 group-hover:opacity-100"
-                        style={{
-                          objectPosition: alternateView.position ?? "center",
-                        }}
-                      />
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-foreground/90">
-                        <Eye className="h-3.5 w-3.5" strokeWidth={1.7} />
-                      </span>
+                    {/* Price / Enquiry area + primary action button */}
+                    <div className="flex items-center gap-5">
+                      <div className="text-right">
+                        <p className="font-sans text-base font-medium tracking-tight text-foreground sm:text-lg">
+                          By Enquiry
+                        </p>
+                        <p className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
+                          {selectedPaint.name} · {selectedInterior.name}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowEnquiry(true)}
+                        className="cursor-pointer rounded-full bg-foreground px-6 py-2.5 text-[10px] font-medium uppercase tracking-[0.24em] text-background transition-all duration-300 hover:bg-silver focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                      >
+                        Enquire
+                      </button>
                     </div>
-                  </button>
-
-                  {/* Whisper-soft grounded reflection strictly behind the vehicle */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-[12%] left-1/2 h-[22%] w-[72%] -translate-x-1/2 rounded-[50%]"
-                    style={{
-                      background:
-                        "radial-gradient(ellipse at center, rgba(255,255,255,0.065) 0%, transparent 72%)",
-                    }}
-                  />
-
-                  {/* Main high-resolution vehicle image */}
-                  <div
-                    className="relative aspect-[1376/768] w-full max-w-[880px] overflow-hidden"
-                    style={currentView.masked ? SIDE_MASK_STYLE : undefined}
-                  >
-                    <img
-                      ref={heroImgRef}
-                      src={currentView.image}
-                      alt={currentView.alt}
-                      draggable={false}
-                      loading="eager"
-                      decoding="sync"
-                      className={`h-full w-full select-none transition-transform duration-700 ease-out ${
-                        currentView.fit === "cover" ? "object-cover" : "object-contain"
-                      }`}
-                      style={{
-                        objectPosition: currentView.position ?? "center",
-                        transform: currentView.scale ? `scale(${currentView.scale})` : "scale(1)",
-                      }}
-                    />
-                  </div>
-
-                  {/* Minimal view indicator caption centered below vehicle */}
-                  <div className="pointer-events-none absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap text-[9px] uppercase tracking-[0.28em] text-muted-foreground">
-                    <span className="h-px w-5 bg-white/20" aria-hidden="true" />
-                    <span>{currentView.label}</span>
-                    <span className="h-px w-5 bg-white/20" aria-hidden="true" />
                   </div>
                 </div>
+              </div>
+            </div>
 
-                {/* BOTTOM BAR: View thumbnails + Selected spec summary + Price/Enquiry & Action */}
-                <div className="relative flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 -top-px h-px transition-all duration-300"
-                    style={{ background: selectedTrim.accentLine }}
-                  />
-                  {/* Small vehicle-view thumbnails */}
-                  <div
-                    className="flex items-center gap-2.5"
-                    role="group"
-                    aria-label="Vehicle camera views"
-                  >
-                    {vehicle.views.map((view, idx) => {
-                      const active = idx === activeViewIndex;
-                      return (
-                        <button
-                          key={view.id}
-                          type="button"
-                          aria-pressed={active}
-                          aria-label={view.label}
-                          title={view.label}
-                          onClick={() => setActiveViewIndex(idx)}
-                          className={`group relative cursor-pointer overflow-hidden rounded-xl border bg-black/80 p-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
-                            active
-                              ? "border-silver/70 shadow-[0_0_20px_rgba(255,255,255,0.08)]"
-                              : "border-white/12 opacity-65 hover:border-white/30 hover:opacity-100"
-                          }`}
-                        >
-                          <div className="aspect-[16/10] w-16 overflow-hidden rounded-lg bg-black sm:w-20">
-                            <img
-                              src={view.image}
-                              alt={view.alt}
-                              className="h-full w-full object-cover"
-                              style={{
-                                objectPosition: view.position ?? "center",
-                              }}
-                            />
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Price / Enquiry area + primary action button */}
-                  <div className="flex items-center gap-5">
-                    <div className="text-right">
-                      <p className="font-sans text-base font-medium tracking-tight text-foreground sm:text-lg">
-                        By Enquiry
+            {/* Scoped smoked-glass Enquiry Specification Overlay */}
+            {showEnquiry && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="config-enquiry-title"
+                className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xl sm:p-8"
+                onClick={() => setShowEnquiry(false)}
+              >
+                <div
+                  className="w-full max-w-md rounded-3xl border border-white/15 bg-[rgba(14,15,19,0.88)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-7"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[9px] uppercase tracking-[0.28em] text-muted-foreground">
+                        Archive Specification
                       </p>
-                      <p className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
-                        {selectedPaint.name} · {selectedInterior.name}
-                      </p>
+                      <h3
+                        id="config-enquiry-title"
+                        className="mt-1.5 font-sans text-xl font-light uppercase text-foreground"
+                      >
+                        {vehicle.maker}{" "}
+                        <span className="font-serif normal-case italic text-silver">
+                          {vehicle.model}
+                        </span>
+                      </h3>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowEnquiry(true)}
-                      className="cursor-pointer rounded-full bg-foreground px-6 py-2.5 text-[10px] font-medium uppercase tracking-[0.24em] text-background transition-all duration-300 hover:bg-silver focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                      aria-label="Close specification sheet"
+                      onClick={() => setShowEnquiry(false)}
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/12 text-muted-foreground transition-colors hover:border-white/30 hover:text-foreground"
                     >
-                      Enquire
+                      <X className="h-4 w-4" />
                     </button>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          {/* Scoped smoked-glass Enquiry Specification Overlay */}
-          {showEnquiry && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="config-enquiry-title"
-              className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xl sm:p-8"
-              onClick={() => setShowEnquiry(false)}
-            >
-              <div
-                className="w-full max-w-md rounded-3xl border border-white/15 bg-[rgba(14,15,19,0.88)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-7"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-[9px] uppercase tracking-[0.28em] text-muted-foreground">
-                      Archive Specification
-                    </p>
-                    <h3
-                      id="config-enquiry-title"
-                      className="mt-1.5 font-sans text-xl font-light uppercase text-foreground"
+                  <dl className="mt-5 divide-y divide-white/[0.08] border-y border-white/[0.08] text-xs">
+                    <div className="flex items-center justify-between py-2.5">
+                      <dt className="uppercase tracking-[0.2em] text-muted-foreground">Vehicle</dt>
+                      <dd className="text-foreground">
+                        {vehicle.year} · {vehicle.variant}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5">
+                      <dt className="uppercase tracking-[0.2em] text-muted-foreground">Exterior</dt>
+                      <dd className="text-foreground">{selectedPaint.name}</dd>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5">
+                      <dt className="uppercase tracking-[0.2em] text-muted-foreground">Wheels</dt>
+                      <dd className="text-foreground">
+                        {selectedWheel.name} ({vehicle.diameterSpec})
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5">
+                      <dt className="uppercase tracking-[0.2em] text-muted-foreground">Trim</dt>
+                      <dd className="text-foreground">{selectedTrim.name}</dd>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5">
+                      <dt className="uppercase tracking-[0.2em] text-muted-foreground">Interior</dt>
+                      <dd className="text-foreground">{selectedInterior.name}</dd>
+                    </div>
+                  </dl>
+
+                  <p className="mt-4 text-xs leading-6 text-muted-foreground">
+                    Pricing is shared privately upon enquiry. Copy this specification brief to
+                    include with your archive request.
+                  </p>
+
+                  <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      onClick={copySpecification}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-[10px] uppercase tracking-[0.22em] text-foreground transition-colors hover:border-white/30 hover:bg-white/[0.1]"
                     >
-                      {vehicle.maker}{" "}
-                      <span className="font-serif normal-case italic text-silver">
-                        {vehicle.model}
-                      </span>
-                    </h3>
+                      {copiedSpec ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-silver" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy Spec
+                        </>
+                      )}
+                    </button>
+                    <a
+                      href="#contact"
+                      onClick={() => setShowEnquiry(false)}
+                      className="inline-flex items-center rounded-full bg-foreground px-5 py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-background transition-colors hover:bg-silver"
+                    >
+                      Contact Archive
+                    </a>
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Close specification sheet"
-                    onClick={() => setShowEnquiry(false)}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/12 text-muted-foreground transition-colors hover:border-white/30 hover:text-foreground"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <dl className="mt-5 divide-y divide-white/[0.08] border-y border-white/[0.08] text-xs">
-                  <div className="flex items-center justify-between py-2.5">
-                    <dt className="uppercase tracking-[0.2em] text-muted-foreground">Vehicle</dt>
-                    <dd className="text-foreground">
-                      {vehicle.year} · {vehicle.variant}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <dt className="uppercase tracking-[0.2em] text-muted-foreground">Exterior</dt>
-                    <dd className="text-foreground">{selectedPaint.name}</dd>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <dt className="uppercase tracking-[0.2em] text-muted-foreground">Wheels</dt>
-                    <dd className="text-foreground">
-                      {selectedWheel.name} ({vehicle.diameterSpec})
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <dt className="uppercase tracking-[0.2em] text-muted-foreground">Trim</dt>
-                    <dd className="text-foreground">{selectedTrim.name}</dd>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <dt className="uppercase tracking-[0.2em] text-muted-foreground">Interior</dt>
-                    <dd className="text-foreground">{selectedInterior.name}</dd>
-                  </div>
-                </dl>
-
-                <p className="mt-4 text-xs leading-6 text-muted-foreground">
-                  Pricing is shared privately upon enquiry. Copy this specification brief to include
-                  with your archive request.
-                </p>
-
-                <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
-                  <button
-                    type="button"
-                    onClick={copySpecification}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-[10px] uppercase tracking-[0.22em] text-foreground transition-colors hover:border-white/30 hover:bg-white/[0.1]"
-                  >
-                    {copiedSpec ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-silver" />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        Copy Spec
-                      </>
-                    )}
-                  </button>
-                  <a
-                    href="#contact"
-                    onClick={() => setShowEnquiry(false)}
-                    className="inline-flex items-center rounded-full bg-foreground px-5 py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-background transition-colors hover:bg-silver"
-                  >
-                    Contact Archive
-                  </a>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </section>

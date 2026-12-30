@@ -114,8 +114,8 @@ export default function HeroExperience({
         onSceneReady?.();
       }}
     >
-      <color attach="background" args={["#050506"]} />
-      <fog attach="fog" args={["#050506", 15, 38]} />
+      <color attach="background" args={["#010203"]} />
+      <fog attach="fog" args={["#010203", 9, 22]} />
       <StudioEnvironment />
       <Suspense fallback={null}>
         <CarModel />

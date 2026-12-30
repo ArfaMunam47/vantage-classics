@@ -1,6 +1,6 @@
 import { ArrowUpRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import collectionCamaro from "@/assets/collection-camaro.jpg";
+import collectionCamaro from "@/assets/images/catalog_camaro_ss_void_1798596727539.jpg";
 import collectionMustang from "@/assets/collection-mustang.jpg";
 import alfa33Studio from "@/assets/images/catalog_alfa_33_1798067631204.jpg";
 import bmw507Studio from "@/assets/images/catalog_bmw_507_1798067630075.jpg";
@@ -39,6 +39,7 @@ interface FeaturedVehicle extends CatalogVehicle {
   readonly borderClass: string;
   readonly floorGlow: string;
   readonly labelColor: string;
+  readonly flipX?: boolean;
 }
 
 const POPULAR_VEHICLES: readonly FeaturedVehicle[] = [
@@ -104,6 +105,7 @@ const POPULAR_VEHICLES: readonly FeaturedVehicle[] = [
     floorGlow:
       "radial-gradient(ellipse 68% 44% at 50% 62%, rgba(178, 146, 98, 0.22), transparent 72%)",
     labelColor: "text-[#dec8a6]",
+    flipX: true,
   },
 ];
 
@@ -241,10 +243,9 @@ const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
     description:
       "A first-generation American coupé defined by its crisp stance and taut proportions.",
     image: collectionCamaro,
-    alt: "Burgundy 1967 Chevrolet Camaro SS in a dark studio",
+    alt: "Deep burgundy 1967 Chevrolet Camaro SS coupe in side profile on pure black",
     targetHref: "#collection",
     targetLabel: "View in Collection",
-    softenEdges: true,
   },
   {
     id: "col-shelby-cobra",
@@ -337,12 +338,73 @@ const PURE_BLACK_BLEND_MASK = {
     "radial-gradient(ellipse 92% 86% at 50% 54%, #000 62%, rgba(0,0,0,0.45) 86%, transparent 100%)",
 } as const;
 
-const STUDIO_SOFT_MASK = {
+interface CollectionAccent {
+  readonly rim: string;
+  readonly glint: string;
+}
+
+const DEFAULT_COLLECTION_ACCENT: CollectionAccent = {
+  rim: "188, 198, 212",
+  glint: "238, 242, 248",
+};
+
+const COLLECTION_CARD_ACCENTS: Record<string, CollectionAccent> = {
+  "col-mustang-fastback": { rim: "188, 198, 212", glint: "238, 242, 248" },
+  "col-mercedes-300sl": { rim: "204, 212, 224", glint: "244, 247, 252" },
+  "col-aston-db5": { rim: "198, 196, 186", glint: "238, 236, 226" },
+  "col-ferrari-lusso": { rim: "164, 170, 180", glint: "222, 228, 236" },
+  "col-lamborghini-miura": { rim: "176, 184, 194", glint: "226, 232, 240" },
+  "col-porsche-911rs": { rim: "166, 176, 188", glint: "220, 228, 238" },
+  "col-ford-gt40": { rim: "132, 152, 174", glint: "198, 212, 228" },
+  "col-jaguar-etype": { rim: "178, 184, 192", glint: "228, 232, 238" },
+  "col-chevrolet-corvette": { rim: "206, 212, 220", glint: "246, 248, 252" },
+  "col-camaro-ss": { rim: "178, 74, 86", glint: "228, 146, 154" },
+  "col-shelby-cobra": { rim: "182, 70, 90", glint: "232, 146, 160" },
+  "col-bmw-507": { rim: "146, 178, 208", glint: "208, 228, 246" },
+  "col-maserati-ghibli": { rim: "188, 168, 136", glint: "234, 218, 192" },
+  "col-toyota-2000gt": { rim: "212, 196, 164", glint: "246, 236, 214" },
+  "col-alfa-33": { rim: "196, 72, 76", glint: "240, 148, 146" },
+  "col-ferrari-daytona": { rim: "118, 154, 194", glint: "188, 214, 240" },
+};
+
+const COLLECTION_PROFILE_VERTICAL_MASK = {
   mixBlendMode: "lighten",
   WebkitMaskImage:
-    "radial-gradient(ellipse 80% 74% at 50% 54%, #000 44%, rgba(0,0,0,0.35) 76%, transparent 100%)",
+    "linear-gradient(to bottom, transparent 0%, #000 9%, #000 73%, rgba(0,0,0,0.35) 78%, transparent 83%)",
   maskImage:
-    "radial-gradient(ellipse 80% 74% at 50% 54%, #000 44%, rgba(0,0,0,0.35) 76%, transparent 100%)",
+    "linear-gradient(to bottom, transparent 0%, #000 9%, #000 73%, rgba(0,0,0,0.35) 78%, transparent 83%)",
+} as const;
+
+const COLLECTION_STUDIO_VERTICAL_MASK = {
+  mixBlendMode: "lighten",
+  WebkitMaskImage:
+    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 71%, rgba(0,0,0,0.35) 76%, transparent 81%)",
+  maskImage:
+    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 71%, rgba(0,0,0,0.35) 76%, transparent 81%)",
+} as const;
+
+const COLLECTION_PROFILE_HORIZONTAL_MASK = {
+  WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%)",
+  maskImage: "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%)",
+} as const;
+
+const COLLECTION_STUDIO_RADIAL_MASK = {
+  WebkitMaskImage:
+    "radial-gradient(ellipse 84% 92% at 50% 44%, #000 52%, rgba(0,0,0,0.32) 78%, transparent 95%)",
+  maskImage:
+    "radial-gradient(ellipse 84% 92% at 50% 44%, #000 52%, rgba(0,0,0,0.32) 78%, transparent 95%)",
+} as const;
+
+const UNIFORM_COLLECTION_SHADOW_POOL = {
+  background:
+    "radial-gradient(ellipse 46% 52% at 50% 50%, rgba(204, 214, 228, 0.16) 0%, rgba(138, 148, 166, 0.075) 42%, rgba(62, 68, 78, 0.025) 70%, transparent 100%)",
+  filter: "blur(5px)",
+} as const;
+
+const UNIFORM_COLLECTION_CONTACT_SHADOW = {
+  background:
+    "radial-gradient(ellipse 48% 50% at 50% 50%, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.44) 50%, transparent 100%)",
+  filter: "blur(2px)",
 } as const;
 
 export function ShowroomCatalogSection() {
@@ -476,15 +538,17 @@ export function ShowroomCatalogSection() {
                     className="pointer-events-none absolute inset-0"
                     style={{ background: car.floorGlow }}
                   />
-                  <img
-                    src={car.image}
-                    alt={car.alt}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="relative h-full w-full object-contain object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.045] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                    style={PURE_BLACK_BLEND_MASK}
-                  />
+                  <div className={`relative h-full w-full ${car.flipX ? "-scale-x-100" : ""}`}>
+                    <img
+                      src={car.image}
+                      alt={car.alt}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-contain object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.045] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                      style={PURE_BLACK_BLEND_MASK}
+                    />
+                  </div>
                 </div>
 
                 {/* Vehicle identity & details */}
@@ -549,69 +613,137 @@ export function ShowroomCatalogSection() {
 
           {/* 4 columns × 4 rows on desktop */}
           <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14">
-            {COLLECTION_VEHICLES.map((vehicle) => (
-              <article
-                key={vehicle.id}
-                className="group flex flex-col rounded-xl border border-white/[0.2] bg-transparent p-4 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-silver/60 motion-reduce:transition-none"
-              >
-                {/* Floating open-stage vehicle image inside a thin silver frame */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedVehicle(vehicle)}
-                  aria-label={`View details for ${vehicle.year} ${vehicle.maker} ${vehicle.name}`}
-                  className="relative flex aspect-[16/10] w-full cursor-pointer items-center justify-center overflow-hidden bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+            {COLLECTION_VEHICLES.map((vehicle) => {
+              const accent = COLLECTION_CARD_ACCENTS[vehicle.id] ?? DEFAULT_COLLECTION_ACCENT;
+              return (
+                <article
+                  key={vehicle.id}
+                  className="group relative flex flex-col rounded-2xl p-[1px]"
+                  style={{
+                    background: `radial-gradient(62% 28% at 50% 0%, rgba(${accent.glint}, 0.88) 0%, rgba(${accent.rim}, 0.38) 54%, transparent 100%), linear-gradient(180deg, rgba(${accent.rim}, 0.44) 0%, rgba(${accent.rim}, 0.16) 50%, rgba(${accent.rim}, 0.24) 100%)`,
+                    boxShadow: `0 0 0 0 rgba(${accent.rim}, 0), 0 10px 28px -18px rgba(${accent.rim}, 0.35)`,
+                  }}
                 >
-                  {/* Whisper-soft ground reflection beneath vehicle tires */}
+                  {/* Hover-intensified metallic rim gradient */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 bottom-[10%] h-[34%] rounded-[50%] opacity-40 transition-opacity duration-300 group-hover:opacity-75"
+                    className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100 motion-reduce:transition-none"
                     style={{
-                      background:
-                        "radial-gradient(ellipse at center, rgba(220,226,236,0.14) 0%, transparent 72%)",
+                      background: `radial-gradient(68% 34% at 50% 0%, rgba(${accent.glint}, 1) 0%, rgba(${accent.rim}, 0.64) 56%, transparent 100%), linear-gradient(180deg, rgba(${accent.rim}, 0.7) 0%, rgba(${accent.rim}, 0.32) 50%, rgba(${accent.rim}, 0.42) 100%)`,
                     }}
                   />
-                  <img
-                    src={vehicle.image}
-                    alt={vehicle.alt}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="relative h-full w-full object-contain object-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                    style={vehicle.softenEdges ? STUDIO_SOFT_MASK : PURE_BLACK_BLEND_MASK}
+
+                  {/* Subtle controlled outer ambient glow (resting + hover intensification) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-45 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100 motion-reduce:transition-none"
+                    style={{
+                      boxShadow: `0 0 18px -4px rgba(${accent.rim}, 0.32), 0 0 36px -10px rgba(${accent.rim}, 0.22)`,
+                    }}
                   />
-                </button>
 
-                {/* Minimal editorial caption directly beneath each floating vehicle */}
-                <div className="mt-3 flex flex-1 flex-col border-t border-white/[0.11] pt-3.5 transition-colors duration-300 group-hover:border-white/[0.24]">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h4 className="truncate font-sans text-[15px] font-medium tracking-[0.01em] text-foreground/92 transition-colors duration-200 group-hover:text-white">
-                      {vehicle.name}
-                    </h4>
-                    <span className="shrink-0 text-[10px] tracking-[0.18em] text-silver/70 tabular-nums">
-                      {vehicle.year}
-                    </span>
-                  </div>
+                  {/* Pure black interior card surface */}
+                  <div className="relative z-10 flex h-full flex-col overflow-hidden rounded-[15px] bg-[#000000] p-4">
+                    {/* Symmetrical top-centre border metallic highlight & soft reflection spill */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-0 h-[1.5px] w-[42%] max-w-[136px] -translate-x-1/2 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:w-[54%] motion-reduce:transition-none"
+                      style={{
+                        background: `linear-gradient(90deg, transparent 0%, rgba(${accent.glint}, 0.96) 50%, transparent 100%)`,
+                        boxShadow: `0 0 10px rgba(${accent.rim}, 0.58), 0 0 22px rgba(${accent.rim}, 0.28)`,
+                      }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-0 h-16 w-[66%] -translate-x-1/2 opacity-75 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100 motion-reduce:transition-none"
+                      style={{
+                        background: `radial-gradient(ellipse 68% 100% at 50% 0%, rgba(${accent.rim}, 0.14) 0%, rgba(${accent.rim}, 0.04) 48%, transparent 100%)`,
+                      }}
+                    />
 
-                  <p className="mt-1 truncate text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                    {vehicle.category} <span className="mx-1 text-white/20">·</span> {vehicle.maker}
-                  </p>
-
-                  <div className="mt-3">
+                    {/* Uniform pure black studio vehicle stage with consistent diffused shadow */}
                     <button
                       type="button"
                       onClick={() => setSelectedVehicle(vehicle)}
-                      className="group/link inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-foreground/72 transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                      aria-label={`View details for ${vehicle.year} ${vehicle.maker} ${vehicle.name}`}
+                      className="relative flex aspect-[16/10] w-full cursor-pointer items-center justify-center overflow-hidden bg-[#000000] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
                     >
-                      <span>View Details</span>
-                      <ArrowUpRight
-                        className="h-3 w-3 text-silver/80 transition-transform duration-200 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5 motion-reduce:transition-none"
+                      {/* Shared diffused studio floor pool beneath every vehicle */}
+                      <div
                         aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-[3%] bottom-[14%] z-0 h-[22%]"
+                        style={UNIFORM_COLLECTION_SHADOW_POOL}
+                      />
+
+                      {/* Vehicle image blended cleanly with raw-photo floor erased */}
+                      <div
+                        className="relative z-[1] h-full w-full"
+                        style={
+                          vehicle.softenEdges
+                            ? COLLECTION_STUDIO_VERTICAL_MASK
+                            : COLLECTION_PROFILE_VERTICAL_MASK
+                        }
+                      >
+                        <img
+                          src={vehicle.image}
+                          alt={vehicle.alt}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-contain object-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                          style={
+                            vehicle.softenEdges
+                              ? COLLECTION_STUDIO_RADIAL_MASK
+                              : COLLECTION_PROFILE_HORIZONTAL_MASK
+                          }
+                        />
+                      </div>
+
+                      {/* Shared soft contact shadow grounding every vehicle's tires */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-[12%] bottom-[25%] z-[2] h-[6%]"
+                        style={UNIFORM_COLLECTION_CONTACT_SHADOW}
                       />
                     </button>
+
+                    {/* Minimal editorial caption directly beneath each floating vehicle */}
+                    <div
+                      className="mt-3 flex flex-1 flex-col border-t pt-3.5 transition-colors duration-300"
+                      style={{ borderColor: `rgba(${accent.rim}, 0.16)` }}
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <h4 className="truncate font-sans text-[15px] font-medium tracking-[0.01em] text-foreground/92 transition-colors duration-200 group-hover:text-white">
+                          {vehicle.name}
+                        </h4>
+                        <span className="shrink-0 text-[10px] tracking-[0.18em] text-silver/70 tabular-nums">
+                          {vehicle.year}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 truncate text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                        {vehicle.category} <span className="mx-1 text-white/20">·</span>{" "}
+                        {vehicle.maker}
+                      </p>
+
+                      <div className="mt-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVehicle(vehicle)}
+                          className="group/link inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-foreground/72 transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                        >
+                          <span>View Details</span>
+                          <ArrowUpRight
+                            className="h-3 w-3 text-silver/80 transition-transform duration-200 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5 motion-reduce:transition-none"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -653,11 +785,34 @@ export function ShowroomCatalogSection() {
             </div>
 
             <div className="relative my-5 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#000000]">
-              <img
-                src={selectedVehicle.image}
-                alt={selectedVehicle.alt}
-                className="h-full w-full object-contain object-center"
-                style={selectedVehicle.softenEdges ? STUDIO_SOFT_MASK : PURE_BLACK_BLEND_MASK}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-[3%] bottom-[12%] z-0 h-[22%]"
+                style={UNIFORM_COLLECTION_SHADOW_POOL}
+              />
+              <div
+                className="relative z-[1] h-full w-full"
+                style={
+                  selectedVehicle.softenEdges
+                    ? COLLECTION_STUDIO_VERTICAL_MASK
+                    : COLLECTION_PROFILE_VERTICAL_MASK
+                }
+              >
+                <img
+                  src={selectedVehicle.image}
+                  alt={selectedVehicle.alt}
+                  className="h-full w-full object-contain object-center"
+                  style={
+                    selectedVehicle.softenEdges
+                      ? COLLECTION_STUDIO_RADIAL_MASK
+                      : COLLECTION_PROFILE_HORIZONTAL_MASK
+                  }
+                />
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-[12%] bottom-[23%] z-[2] h-[6%]"
+                style={UNIFORM_COLLECTION_CONTACT_SHADOW}
               />
             </div>
 

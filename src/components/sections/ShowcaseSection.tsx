@@ -1,11 +1,9 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import db5Studio from "@/assets/images/showcase_db5_void_1797630275620.jpg";
 import etypeStudio from "@/assets/images/showcase_etype_void_1797630276815.jpg";
 import lussoStudio from "@/assets/images/showcase_lusso_void_1797630278125.jpg";
 import porscheRsStudio from "@/assets/images/showcase_911rs_left_1797630277110.jpg";
 import mercedes300slStudio from "@/assets/images/showcase_300sl_1797630259518.jpg";
-import miuraStudio from "@/assets/images/showcase_miura_1797630257459.jpg";
 import gt40Studio from "@/assets/images/showcase_gt40_1797630258117.jpg";
 import corvetteStudio from "@/assets/images/showcase_corvette_1797630259519.jpg";
 
@@ -108,22 +106,6 @@ const SHOWCASE_VEHICLES: readonly ShowcaseVehicle[] = [
     alignY: -1.82,
   },
   {
-    id: "lamborghini-miura-p400s",
-    maker: "Lamborghini",
-    model: "Miura P400 S",
-    variant: "Coupé",
-    year: "1968",
-    origin: "Sant'Agata",
-    engine: "3.9L V12",
-    power: "370 bhp",
-    image: miuraStudio,
-    alt: "Anthracite gunmetal 1968 Lamborghini Miura P400 S in side profile against a pure black studio backdrop",
-    description:
-      "Low-slung Bertone bodywork wrapping a transverse mid-mounted V12—the silhouette that defined the modern grand tourer.",
-    alignX: -0.58,
-    alignY: 0,
-  },
-  {
     id: "ford-gt40-mk2",
     maker: "Ford",
     model: "GT40 Mk II",
@@ -158,43 +140,76 @@ const SHOWCASE_VEHICLES: readonly ShowcaseVehicle[] = [
 ];
 
 /**
- * Intersected perimeter mask keeps every vehicle silhouette and tire baseline at 100%
- * crisp opacity while dissolving the outer edges of each studio frame into pure #000000.
+ * Clean isolation mask locked tightly to the shared tire contact plane
+ * so inconsistent baked-in studio floor glows and reflections dissolve
+ * before our uniform diffused floor shadow/light pool is rendered.
  */
-const FRAME_EDGE_MASK_STYLE = {
+const ISOLATED_CAR_MASK_STYLE = {
   maskImage:
-    "linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 76.5%, transparent 86%)",
+    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 74%, transparent 75.7%)",
   maskComposite: "intersect",
   WebkitMaskImage:
-    "linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 76.5%, transparent 86%)",
+    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 74%, transparent 75.7%)",
   WebkitMaskComposite: "source-in",
 } as const;
 
-const TRANSITION_DURATION_MS = 850;
-const DRAG_THRESHOLD_RATIO = 0.14;
-const FLICK_VELOCITY_THRESHOLD = 0.35; // px/ms
+/** Shared diffused studio pool applied identically underneath every vehicle. */
+const UNIFORM_FLOOR_POOL_STYLE = {
+  top: "75.6%",
+  left: "50%",
+  width: "84%",
+  height: "14%",
+  transform: "translate(-50%, -36%)",
+  filter: "blur(10px)",
+  background:
+    "radial-gradient(ellipse 48% 46% at 50% 50%, rgba(190, 200, 218, 0.1) 0%, rgba(128, 138, 156, 0.036) 46%, rgba(0, 0, 0, 0) 76%)",
+} as const;
 
-function easeOutQuart(t: number): number {
-  return 1 - Math.pow(1 - t, 3.8);
+/** Shared soft tire contact shadow carving gently into the diffused floor pool. */
+const UNIFORM_CONTACT_SHADOW_STYLE = {
+  top: "74.9%",
+  left: "50%",
+  width: "66%",
+  height: "3.4%",
+  transform: "translate(-50%, -50%)",
+  filter: "blur(4px)",
+  background:
+    "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.44) 55%, rgba(0, 0, 0, 0) 100%)",
+} as const;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }
 
-function getSlideMetrics(viewportWidth: number, viewportHeight: number) {
+function getStageMetrics(viewportWidth: number, viewportHeight: number) {
   if (viewportWidth < 640) {
-    const slideW = Math.min(viewportWidth * 0.9, 540, viewportHeight * 1.15);
-    return { slideW, stepPx: slideW * 0.96 };
+    const slideW = Math.min(viewportWidth * 0.92, 500, viewportHeight * 1.12);
+    return {
+      slideW,
+      stepX: slideW * 1.02,
+      radiusZ: 170,
+      liftY: 12,
+      maxTiltY: 9,
+    };
   }
   if (viewportWidth < 1024) {
-    const slideW = Math.min(viewportWidth * 0.78, 820, viewportHeight * 1.15);
-    return { slideW, stepPx: slideW * 0.94 };
+    const slideW = Math.min(viewportWidth * 0.78, 760, viewportHeight * 1.08);
+    return {
+      slideW,
+      stepX: slideW * 0.98,
+      radiusZ: 250,
+      liftY: 18,
+      maxTiltY: 12,
+    };
   }
-  const slideW = Math.min(viewportWidth * 0.72, 1220, viewportHeight * 1.15);
-  return { slideW, stepPx: slideW * 0.94 };
-}
-
-function applyEdgeResistance(rawIndex: number, maxIndex: number): number {
-  if (rawIndex < 0) return rawIndex * 0.28;
-  if (rawIndex > maxIndex) return maxIndex + (rawIndex - maxIndex) * 0.28;
-  return rawIndex;
+  const slideW = Math.min(viewportWidth * 0.68, 1080, viewportHeight * 1.12);
+  return {
+    slideW,
+    stepX: slideW * 0.96,
+    radiusZ: 340,
+    liftY: 22,
+    maxTiltY: 14,
+  };
 }
 
 export function ShowcaseSection() {
@@ -208,167 +223,119 @@ export function ShowcaseSection() {
   const captionRef = useRef<HTMLParagraphElement>(null);
 
   const activeIndexRef = useRef(0);
-  const displayIndexRef = useRef(0);
-  const metricsRef = useRef({ slideW: 960, stepPx: 902 });
-  const rafRef = useRef<number | null>(null);
+  const metricsRef = useRef(getStageMetrics(1280, 800));
   const reducedMotionRef = useRef(false);
+  const rafRef = useRef(0);
+  const lastNowRef = useRef(0);
+  const scheduleFrameRef = useRef<() => void>(() => {});
 
-  const animRef = useRef<{
-    startTime: number;
-    from: number;
-    to: number;
-    duration: number;
-  } | null>(null);
+  // Strictly linear, clamped manual exploration state (no loop, no auto-drift, no momentum).
+  const stateRef = useRef({
+    pos: 0,
+    target: 0,
+  });
 
-  const dragRef = useRef<{
-    active: boolean;
-    pointerId: number;
-    pointerType: string;
-    startX: number;
-    startY: number;
-    lastX: number;
-    lastTime: number;
-    velocityX: number;
-    startDisplayIndex: number;
-    lockedHorizontal: boolean;
-  }>({
+  // Deliberate double-click activation flag for desktop mouse click-and-drag exploration.
+  const controlActiveRef = useRef(false);
+
+  // Pointer drag state (touch swipe + activated mouse drag).
+  const dragRef = useRef({
     active: false,
     pointerId: -1,
     pointerType: "",
     startX: 0,
     startY: 0,
-    lastX: 0,
-    lastTime: 0,
-    velocityX: 0,
-    startDisplayIndex: 0,
+    startTarget: 0,
     lockedHorizontal: false,
   });
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isControlActive, setIsControlActive] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const activeVehicle = SHOWCASE_VEHICLES[activeIndex] ?? SHOWCASE_VEHICLES[0]!;
   const formattedIndex = String(activeIndex + 1).padStart(2, "0");
   const formattedTotal = String(count).padStart(2, "0");
 
-  const renderSlides = useCallback(
-    (displayIdx: number) => {
-      const { slideW, stepPx } = metricsRef.current;
-      displayIndexRef.current = displayIdx;
+  const syncActiveMetadata = useCallback(
+    (nextIdx: number) => {
+      const clamped = clamp(nextIdx, 0, maxIndex);
+      if (clamped === activeIndexRef.current) return;
+      activeIndexRef.current = clamped;
+      setActiveIndex(clamped);
+
+      if (!reducedMotionRef.current) {
+        titleWrapRef.current?.animate?.(
+          [
+            { opacity: 0.25, transform: "translate3d(0, 5px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" },
+          ],
+          { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+        captionRef.current?.animate?.([{ opacity: 0.25 }, { opacity: 1 }], {
+          duration: 420,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        });
+      }
+    },
+    [maxIndex],
+  );
+
+  const renderSequence = useCallback(
+    (pos: number) => {
+      const { slideW, stepX, radiusZ, liftY, maxTiltY } = metricsRef.current;
+      const reduced = reducedMotionRef.current;
 
       for (let i = 0; i < count; i++) {
         const node = slideRefs.current[i];
         if (!node) continue;
 
-        const delta = i - displayIdx;
-        const absDelta = Math.abs(delta);
+        // Strict linear sequence: generous spacing with zero overlap or wrapping.
+        const diff = i - pos;
+        const absDiff = Math.abs(diff);
 
         node.style.width = `${slideW.toFixed(1)}px`;
 
-        if (absDelta > 2.25) {
+        if (absDiff > 1.85) {
           node.style.visibility = "hidden";
           node.style.opacity = "0";
           node.style.zIndex = "0";
-          node.style.transform = `translate3d(calc(-50% + ${(delta * stepPx).toFixed(1)}px), -50%, 0) scale(0.92)`;
+          node.style.filter = "none";
           continue;
         }
 
-        // Smooth visual hierarchy: active car crisp at 100%, neighbors subtly dimmed and recessed on the same tire line
-        const focusT = Math.max(0, Math.min(1, absDelta));
-        const opacity =
-          absDelta <= 1 ? 1 - focusT * 0.66 : Math.max(0, 0.34 * (1 - (absDelta - 1)));
-        const scale = 1 - Math.min(1.4, absDelta) * 0.06;
-        const translateX = delta * stepPx;
+        const depthFactor = Math.min(2, absDiff);
+        const focus = Math.max(0, 1 - absDiff);
+        const tx = diff * stepX;
+        const tz = reduced ? 0 : -depthFactor * radiusZ * 0.55;
+        const ty = reduced ? 0 : -Math.pow(depthFactor, 1.15) * liftY;
+        const rotY = reduced ? 0 : -clamp(diff, -1, 1) * maxTiltY;
+        // Hero scaling: featured car smoothly rises to 1.06 while neighboring cars recede to 0.80 / 0.66.
+        const scale = reduced
+          ? 0.92 + 0.08 * focus
+          : absDiff <= 1
+            ? 0.8 + 0.26 * focus * focus
+            : Math.max(0.64, 0.8 - (absDiff - 1) * 0.16);
 
-        node.style.visibility = "visible";
+        const opacity =
+          absDiff <= 1 ? 1 - absDiff * 0.5 : Math.max(0, 0.5 * (1 - (absDiff - 1) / 0.85));
+
+        // Subtle optical depth-of-field: featured car stays razor-sharp, distant cars soften gently.
+        const blurPx = reduced || absDiff <= 0.08 ? 0 : Math.min(3, (absDiff - 0.08) * 2.3);
+        const zIndex = Math.round(100 - absDiff * 30);
+
+        node.style.visibility = opacity > 0.005 ? "visible" : "hidden";
         node.style.opacity = opacity.toFixed(4);
-        node.style.zIndex = absDelta < 0.5 ? "3" : absDelta < 1.5 ? "2" : "1";
-        node.style.transform = `translate3d(calc(-50% + ${translateX.toFixed(2)}px), -50%, 0) scale(${scale.toFixed(4)})`;
+        node.style.zIndex = String(zIndex);
+        node.style.filter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : "none";
+        node.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px), 0) perspective(1450px) translateZ(${tz.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       }
     },
     [count],
   );
 
-  const stopAnimation = useCallback(() => {
-    animRef.current = null;
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-  }, []);
-
-  const goToIndex = useCallback(
-    (nextIndex: number) => {
-      const clamped = Math.max(0, Math.min(maxIndex, nextIndex));
-      const changed = clamped !== activeIndexRef.current;
-      activeIndexRef.current = clamped;
-      if (changed) {
-        setActiveIndex(clamped);
-        if (!reducedMotionRef.current) {
-          titleWrapRef.current?.animate?.(
-            [
-              { opacity: 0.25, transform: "translate3d(0, 4px, 0)" },
-              { opacity: 1, transform: "translate3d(0, 0, 0)" },
-            ],
-            { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-          );
-          captionRef.current?.animate?.([{ opacity: 0.25 }, { opacity: 1 }], {
-            duration: 480,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          });
-        }
-      }
-
-      stopAnimation();
-
-      const from = displayIndexRef.current;
-      if (reducedMotionRef.current || Math.abs(clamped - from) < 0.001) {
-        renderSlides(clamped);
-        return;
-      }
-
-      const distance = Math.abs(clamped - from);
-      const duration = Math.min(
-        1000,
-        Math.max(700, TRANSITION_DURATION_MS * (0.85 + 0.15 * distance)),
-      );
-
-      animRef.current = {
-        startTime: performance.now(),
-        from,
-        to: clamped,
-        duration,
-      };
-
-      const stepFrame = (now: number) => {
-        const anim = animRef.current;
-        if (!anim) {
-          rafRef.current = null;
-          return;
-        }
-        const elapsed = now - anim.startTime;
-        const rawT = Math.max(0, Math.min(1, elapsed / anim.duration));
-        const eased = easeOutQuart(rawT);
-        const current = anim.from + (anim.to - anim.from) * eased;
-
-        renderSlides(current);
-
-        if (rawT >= 1) {
-          animRef.current = null;
-          rafRef.current = null;
-          renderSlides(anim.to);
-          return;
-        }
-        rafRef.current = window.requestAnimationFrame(stepFrame);
-      };
-
-      rafRef.current = window.requestAnimationFrame(stepFrame);
-    },
-    [maxIndex, renderSlides, stopAnimation],
-  );
-
+  // Preload/decode images, measure stage, and prepare on-demand settled rendering loop.
   useEffect(() => {
-    // Preload and decode all full-resolution studio frames immediately so dragging never flashes
     for (const vehicle of SHOWCASE_VEHICLES) {
       const preload = new Image();
       preload.decoding = "sync";
@@ -382,15 +349,54 @@ export function ShowcaseSection() {
     reducedMotionRef.current = mq.matches;
     const onMotionChange = (event: MediaQueryListEvent) => {
       reducedMotionRef.current = event.matches;
+      renderSequence(stateRef.current.pos);
     };
     mq.addEventListener("change", onMotionChange);
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNowRef.current) / 1000));
+      lastNowRef.current = now;
+
+      const state = stateRef.current;
+      const target = clamp(state.target, 0, maxIndex);
+      state.target = target;
+
+      if (reducedMotionRef.current) {
+        state.pos = target;
+      } else {
+        // Tight critically-damped interpolation with zero overshoot or post-stop coasting.
+        const ease = 1 - Math.exp(-22 * dt);
+        state.pos += (target - state.pos) * ease;
+      }
+
+      const settled = Math.abs(target - state.pos) < 0.0004;
+      if (settled) {
+        state.pos = target;
+      }
+
+      renderSequence(state.pos);
+      syncActiveMetadata(Math.round(state.pos));
+
+      if (!settled) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        rafRef.current = 0;
+      }
+    };
+
+    const scheduleFrame = () => {
+      if (rafRef.current !== 0) return;
+      lastNowRef.current = performance.now();
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+    scheduleFrameRef.current = scheduleFrame;
 
     const updateMetrics = () => {
       const stage = stageRef.current;
       const vw = stage?.clientWidth || window.innerWidth;
       const vh = window.innerHeight;
-      metricsRef.current = getSlideMetrics(vw, vh);
-      renderSlides(displayIndexRef.current);
+      metricsRef.current = getStageMetrics(vw, vh);
+      renderSequence(stateRef.current.pos);
     };
 
     updateMetrics();
@@ -403,25 +409,35 @@ export function ShowcaseSection() {
     window.addEventListener("resize", updateMetrics, { passive: true });
 
     return () => {
-      stopAnimation();
+      if (rafRef.current !== 0) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
       ro?.disconnect();
       window.removeEventListener("resize", updateMetrics);
       mq.removeEventListener("change", onMotionChange);
     };
-  }, [renderSlides, stopAnimation]);
+  }, [maxIndex, renderSequence, syncActiveMetadata]);
 
-  // Keyboard navigation (ArrowLeft / ArrowRight) when the showcase is focused or centered in viewport
+  // Keyboard step support (strictly clamped 0..7) and Escape to deactivate manual grab mode.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && controlActiveRef.current) {
+        controlActiveRef.current = false;
+        setIsControlActive(false);
+        setIsDragging(false);
+        return;
+      }
+
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
 
-      const target = event.target as HTMLElement | null;
+      const targetEl = event.target as HTMLElement | null;
       if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
+        targetEl &&
+        (targetEl.tagName === "INPUT" ||
+          targetEl.tagName === "TEXTAREA" ||
+          targetEl.tagName === "SELECT" ||
+          targetEl.isContentEditable)
       ) {
         return;
       }
@@ -437,43 +453,71 @@ export function ShowcaseSection() {
       if (!hasFocusInside && !isCenteredInView) return;
 
       event.preventDefault();
-      if (event.key === "ArrowRight") {
-        goToIndex(activeIndexRef.current + 1);
-      } else {
-        goToIndex(activeIndexRef.current - 1);
-      }
+      const base = Math.round(stateRef.current.target);
+      stateRef.current.target = clamp(
+        event.key === "ArrowRight" ? base + 1 : base - 1,
+        0,
+        maxIndex,
+      );
+      scheduleFrameRef.current();
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [goToIndex]);
+  }, [maxIndex]);
 
+  const deactivateControl = useCallback(() => {
+    controlActiveRef.current = false;
+    setIsControlActive(false);
+    setIsDragging(false);
+  }, []);
+
+  /** Double-click activates (or toggles off) manual drag control without moving the cars. */
+  const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    window.getSelection?.()?.removeAllRanges?.();
+
+    const nextActive = !controlActiveRef.current;
+    controlActiveRef.current = nextActive;
+    setIsControlActive(nextActive);
+    if (!nextActive) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (!dragRef.current.active) {
+      deactivateControl();
+    }
+  };
+
+  /**
+   * Manual click-and-drag control:
+   * - On desktop mouse, requires deliberate double-click activation first so casual hovering
+   *   or passing the cursor never moves the collection.
+   * - On touch devices, direct horizontal swiping works naturally and stops immediately on lift.
+   */
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.pointerType === "mouse") {
+      if (event.button !== 0 || !controlActiveRef.current) return;
+    }
 
-    stopAnimation();
-
-    const now = performance.now();
     dragRef.current = {
       active: true,
       pointerId: event.pointerId,
       pointerType: event.pointerType,
       startX: event.clientX,
       startY: event.clientY,
-      lastX: event.clientX,
-      lastTime: now,
-      velocityX: 0,
-      startDisplayIndex: displayIndexRef.current,
+      startTarget: stateRef.current.target,
       lockedHorizontal: event.pointerType === "mouse",
     };
 
     if (event.pointerType === "mouse") {
-      event.preventDefault();
       setIsDragging(true);
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
       } catch {
-        // Ignore capture errors on synthetic events
+        // Ignore synthetic event errors
       }
     }
   };
@@ -487,7 +531,6 @@ export function ShowcaseSection() {
 
     if (!drag.lockedHorizontal) {
       if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
-        // Yield immediately to native vertical page scrolling on touch devices
         drag.active = false;
         return;
       }
@@ -497,30 +540,23 @@ export function ShowcaseSection() {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
-          // Ignore capture errors
+          // Ignore synthetic event errors
         }
       } else {
         return;
       }
     }
 
-    const now = performance.now();
-    const dt = Math.max(1, now - drag.lastTime);
-    const instantVelocity = (event.clientX - drag.lastX) / dt;
-    drag.velocityX = drag.velocityX * 0.45 + instantVelocity * 0.55;
-    drag.lastX = event.clientX;
-    drag.lastTime = now;
-
-    const stepPx = Math.max(1, metricsRef.current.stepPx);
-    const rawNext = drag.startDisplayIndex - dx / stepPx;
-    renderSlides(applyEdgeResistance(rawNext, maxIndex));
+    const stepPx = Math.max(190, metricsRef.current.slideW * 0.56);
+    const nextTarget = clamp(drag.startTarget - dx / stepPx, 0, maxIndex);
+    stateRef.current.target = nextTarget;
+    scheduleFrameRef.current();
   };
 
-  const finishDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const finishPointerDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) return;
 
-    const wasHorizontal = drag.lockedHorizontal;
     drag.active = false;
     drag.lockedHorizontal = false;
     setIsDragging(false);
@@ -532,24 +568,6 @@ export function ShowcaseSection() {
         // Ignore release errors
       }
     }
-
-    if (!wasHorizontal) return;
-
-    const dx = event.clientX - drag.startX;
-    const stepPx = Math.max(1, metricsRef.current.stepPx);
-    const dragRatio = -dx / stepPx;
-    const velocity = -drag.velocityX; // positive = swiped left (next car)
-
-    const baseIndex = Math.round(drag.startDisplayIndex);
-    let target = Math.round(displayIndexRef.current);
-
-    if (Math.abs(velocity) > FLICK_VELOCITY_THRESHOLD) {
-      target = velocity > 0 ? baseIndex + 1 : baseIndex - 1;
-    } else if (Math.abs(dragRatio) > DRAG_THRESHOLD_RATIO && target === baseIndex) {
-      target = dragRatio > 0 ? baseIndex + 1 : baseIndex - 1;
-    }
-
-    goToIndex(target);
   };
 
   return (
@@ -558,10 +576,10 @@ export function ShowcaseSection() {
       ref={sectionRef}
       tabIndex={0}
       aria-roledescription="carousel"
-      aria-label="Vantage Classics Studio Archive interactive vehicle carousel"
+      aria-label="Vantage Classics Studio Archive 3D vehicle exploration"
       className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip bg-[#000000] py-12 text-foreground focus-visible:outline-none md:py-14"
     >
-      {/* Top editorial title block — synchronized with the active vehicle */}
+      {/* Top editorial title block — synchronized smoothly with the featured vehicle */}
       <header className="relative z-30 mx-auto w-full max-w-[1440px] px-6 md:px-12">
         <p className="text-[10px] uppercase tracking-[0.32em] text-muted-foreground">
           STUDIO ARCHIVE
@@ -586,85 +604,86 @@ export function ShowcaseSection() {
         </div>
       </header>
 
-      {/* Full-bleed pure-black interactive drag carousel stage */}
+      {/* Manual linear 3D gallery stage — double-click to activate drag control */}
       <div
         ref={stageRef}
+        onMouseLeave={handleMouseLeave}
+        onDoubleClick={handleDoubleClick}
+        onDragStart={(event) => event.preventDefault()}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
+        onPointerUp={finishPointerDrag}
+        onPointerCancel={finishPointerDrag}
+        data-cursor="hover"
         style={{ touchAction: "pan-y" }}
-        className={`relative z-20 my-2 flex min-h-[260px] w-full flex-1 select-none items-center justify-center overflow-hidden bg-[#000000] sm:min-h-[340px] md:min-h-[420px] ${
-          isDragging ? "cursor-grabbing" : "cursor-grab"
+        className={`relative z-20 my-2 flex min-h-[280px] w-full flex-1 select-none items-center justify-center overflow-hidden bg-transparent sm:min-h-[360px] md:min-h-[440px] ${
+          isDragging ? "cursor-grabbing" : isControlActive ? "cursor-grab" : "cursor-default"
         }`}
       >
-        {SHOWCASE_VEHICLES.map((vehicle, index) => (
-          <div
-            key={vehicle.id}
-            ref={(el) => {
-              slideRefs.current[index] = el;
-            }}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${index + 1} of ${count}: ${vehicle.year} ${vehicle.maker} ${vehicle.model}`}
-            aria-hidden={index !== activeIndex}
-            className="pointer-events-none absolute top-1/2 left-1/2 aspect-[1376/768] w-[min(90vw,540px,115svh)] will-change-[transform,opacity] sm:w-[min(78vw,820px,115svh)] lg:w-[min(72vw,1220px,115svh)]"
-            style={{
-              transformOrigin: "50% 75.5%",
-              opacity: index === 0 ? 1 : index === 1 ? 0.34 : 0,
-              visibility: index <= 1 ? "visible" : "hidden",
-              zIndex: index === 0 ? 3 : index === 1 ? 2 : 0,
-              transform:
-                index === 0
-                  ? "translate3d(-50%, -50%, 0) scale(1)"
-                  : index === 1
-                    ? "translate3d(calc(-50% + 94%), -50%, 0) scale(0.94)"
-                    : "translate3d(-50%, -50%, 0) scale(0.92)",
-            }}
-          >
-            <div className="relative h-full w-full overflow-hidden" style={FRAME_EDGE_MASK_STYLE}>
-              <img
-                src={vehicle.image}
-                alt={vehicle.alt}
-                draggable={false}
-                loading="eager"
-                decoding="sync"
-                fetchPriority={index < 3 ? "high" : "auto"}
-                className="h-full w-full select-none object-contain"
-                style={{
-                  transform: `translate3d(${vehicle.alignX}%, ${vehicle.alignY}%, 0)`,
-                }}
+        <div className="absolute inset-0 bg-transparent">
+          {SHOWCASE_VEHICLES.map((vehicle, index) => (
+            <div
+              key={vehicle.id}
+              ref={(el) => {
+                slideRefs.current[index] = el;
+              }}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${index + 1} of ${count}: ${vehicle.year} ${vehicle.maker} ${vehicle.model}`}
+              aria-hidden={index !== activeIndex}
+              className="pointer-events-none absolute top-1/2 left-1/2 aspect-[1376/768] w-[min(92vw,500px,112svh)] select-none bg-transparent will-change-[transform,opacity] sm:w-[min(78vw,760px,108svh)] lg:w-[min(68vw,1080px,112svh)]"
+              style={{
+                transformOrigin: "50% 56%",
+                mixBlendMode: "lighten",
+                opacity: index === 0 ? 1 : index === 1 ? 0.5 : 0,
+                visibility: index <= 1 ? "visible" : "hidden",
+                zIndex: index === 0 ? 100 : 70,
+                filter: index === 1 ? "blur(2.1px)" : "none",
+                transform:
+                  index === 0
+                    ? "translate3d(-50%, -50%, 0) scale(1.06)"
+                    : "translate3d(-50%, -50%, 0) scale(0.8)",
+                backfaceVisibility: "hidden",
+              }}
+            >
+              {/* Consistent soft diffused floor pool underneath every vehicle */}
+              <div
+                aria-hidden="true"
+                data-floor-pool="uniform"
+                className="pointer-events-none absolute z-0 rounded-full"
+                style={UNIFORM_FLOOR_POOL_STYLE}
               />
+              {/* Consistent soft contact shadow anchoring every vehicle identically */}
+              <div
+                aria-hidden="true"
+                data-contact-shadow="uniform"
+                className="pointer-events-none absolute z-[1] rounded-full"
+                style={UNIFORM_CONTACT_SHADOW_STYLE}
+              />
+              {/* Isolated vehicle — blends smoothly over the continuous #000000 gallery */}
+              <div
+                className="relative z-10 h-full w-full overflow-hidden bg-transparent"
+                style={ISOLATED_CAR_MASK_STYLE}
+              >
+                <img
+                  src={vehicle.image}
+                  alt={vehicle.alt}
+                  draggable={false}
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority={index < 3 ? "high" : "auto"}
+                  className="h-full w-full select-none object-contain"
+                  style={{
+                    transform: `translate3d(${vehicle.alignX}%, ${vehicle.alignY}%, 0)`,
+                  }}
+                />
+              </div>
             </div>
-          </div>
-        ))}
-
-        {/* Left navigation arrow */}
-        <button
-          type="button"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => goToIndex(activeIndex - 1)}
-          disabled={activeIndex === 0}
-          aria-label="Previous vehicle"
-          className="absolute top-1/2 left-3 z-40 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/70 text-foreground/85 transition-[border-color,background-color,color,opacity] duration-300 hover:border-white/55 hover:bg-white/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver disabled:pointer-events-none disabled:opacity-20 sm:left-6 md:left-10 md:h-11 md:w-11"
-        >
-          <ChevronLeft className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.5} />
-        </button>
-
-        {/* Right navigation arrow */}
-        <button
-          type="button"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => goToIndex(activeIndex + 1)}
-          disabled={activeIndex === maxIndex}
-          aria-label="Next vehicle"
-          className="absolute top-1/2 right-3 z-40 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/70 text-foreground/85 transition-[border-color,background-color,color,opacity] duration-300 hover:border-white/55 hover:bg-white/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver disabled:pointer-events-none disabled:opacity-20 sm:right-6 md:right-10 md:h-11 md:w-11"
-        >
-          <ChevronRight className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.5} />
-        </button>
+          ))}
+        </div>
       </div>
 
-      {/* Bottom vehicle description and minimal interactive selector */}
+      {/* Minimal footer — description + quiet Explore / active control cue & numeric index */}
       <footer className="relative z-30 mx-auto w-full max-w-[1440px] px-6 md:px-12">
         <div className="flex flex-col gap-5 border-t border-border/50 pt-5 sm:flex-row sm:items-end sm:justify-between">
           <p
@@ -674,32 +693,18 @@ export function ShowcaseSection() {
             {activeVehicle.description}
           </p>
 
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex shrink-0 items-center gap-5">
+            <span
+              className={`text-[10px] uppercase tracking-[0.34em] transition-colors duration-500 ${
+                isDragging || isControlActive ? "text-foreground/95" : "text-silver/60"
+              }`}
+            >
+              {isDragging ? "Dragging" : isControlActive ? "Drag to explore" : "Explore"}
+            </span>
+            <span className="h-px w-6 bg-white/20" aria-hidden="true" />
             <span className="text-[10px] tabular-nums uppercase tracking-[0.28em] text-muted-foreground">
               {formattedIndex} <span className="text-silver/40">/</span> {formattedTotal}
             </span>
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Select vehicle">
-              {SHOWCASE_VEHICLES.map((vehicle, index) => {
-                const isActive = index === activeIndex;
-                return (
-                  <button
-                    key={vehicle.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`View ${vehicle.year} ${vehicle.maker} ${vehicle.model}`}
-                    onClick={() => goToIndex(index)}
-                    className="group flex h-6 cursor-pointer items-center py-2 focus-visible:outline-none"
-                  >
-                    <span
-                      className={`block h-px transition-[width,background-color] duration-500 ease-out ${
-                        isActive ? "w-7 bg-silver" : "w-3 bg-white/25 group-hover:bg-white/60"
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
           </div>
         </div>
       </footer>

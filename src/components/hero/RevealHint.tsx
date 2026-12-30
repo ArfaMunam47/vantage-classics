@@ -2,58 +2,109 @@ import { useEffect, useRef } from "react";
 import { arcProgressFromPoint, clamp01, revealMotion, useRevealFlags } from "@/lib/reveal";
 
 /*
- * The "DRAG TO REVEAL" arc on the right of the frame, as in the reference:
- * a thin circular arc with a small handle that scrubs the reveal.
+ * Clean right-hand arc drag handle matching the original Vantage Classics
+ * composition: minimal curved hairline rail on the right edge of the hero,
+ * tiny start/mid/end ticks, a single crisp white circular knob traveling down
+ * the arc as you drag, and the quiet "DRAG TO REVEAL" label to its left.
+ * Uses the existing arcProgressFromPoint helper and revealMotion state so
+ * the car reveal and all cinematic transitions remain 100% untouched.
  */
 
+const VB_W = 92;
+const VB_H = 160;
 const CX = 6;
 const CY = 80;
 const R = 72;
-const A0 = -68; // degrees, start of arc
-const A1 = 68; // degrees, end of arc
+const START_DEG = -68;
+const SWEEP_DEG = 136;
 
-function pointAt(t: number) {
-  const a = ((A0 + (A1 - A0) * t) * Math.PI) / 180;
-  return { x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) };
+function pointOnArc(progress: number) {
+  const deg = START_DEG + clamp01(progress) * SWEEP_DEG;
+  const rad = (deg * Math.PI) / 180;
+  return {
+    x: CX + R * Math.cos(rad),
+    y: CY + R * Math.sin(rad),
+  };
 }
 
-const arcStart = pointAt(0);
-const arcEnd = pointAt(1);
+const START_PT = pointOnArc(0);
+const MID_PT = pointOnArc(0.5);
+const END_PT = pointOnArc(1);
+const ARC_PATH_D = `M ${START_PT.x.toFixed(2)} ${START_PT.y.toFixed(2)} A ${R} ${R} 0 0 1 ${END_PT.x.toFixed(2)} ${END_PT.y.toFixed(2)}`;
 
 export function RevealHint() {
-  const knobRef = useRef<SVGCircleElement>(null);
+  const arcShellRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const activeArcRef = useRef<SVGPathElement>(null);
+  const knobRef = useRef<HTMLSpanElement>(null);
+  const labelRef = useRef<HTMLParagraphElement>(null);
+
+  const hoveringRef = useRef(false);
+  const dragStartOffsetRef = useRef(0);
+
   const revealed = useRevealFlags((s) => s.revealed);
   const introDone = useRevealFlags((s) => s.introDone);
 
-  const setProgressFromPointer = (e: React.PointerEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const x = ((e.clientX - rect.left) / rect.width) * 96;
-    const y = ((e.clientY - rect.top) / rect.height) * 160;
-    revealMotion.target = arcProgressFromPoint(x, y);
+  /** Converts a viewport pointer position into viewBox coordinates and arc progress. */
+  const progressFromPointer = (clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return revealMotion.target;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 1 || rect.height <= 1) return revealMotion.target;
+    const vx = ((clientX - rect.left) / rect.width) * VB_W;
+    const vy = ((clientY - rect.top) / rect.height) * VB_H;
+    return arcProgressFromPoint(vx, vy);
   };
 
-  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0) return;
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.stopPropagation();
     revealMotion.dragging = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setProgressFromPointer(e);
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic pointer capture errors
+    }
+
+    const raw = progressFromPointer(e.clientX, e.clientY);
+    const delta = revealMotion.target - raw;
+    if (Math.abs(delta) <= 0.14) {
+      dragStartOffsetRef.current = delta;
+    } else {
+      dragStartOffsetRef.current = 0;
+      revealMotion.target = raw;
+    }
   };
 
-  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!revealMotion.dragging) return;
-    setProgressFromPointer(e);
+    const raw = progressFromPointer(e.clientX, e.clientY);
+    revealMotion.target = clamp01(raw + dragStartOffsetRef.current);
   };
 
-  const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore release errors
+      }
     }
     revealMotion.dragging = false;
+    dragStartOffsetRef.current = 0;
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
-    const step = e.shiftKey ? 0.1 : 0.04;
+  const onPointerEnter = () => {
+    hoveringRef.current = true;
+  };
+
+  const onPointerLeave = () => {
+    hoveringRef.current = false;
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 0.1 : 0.045;
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
       revealMotion.target = clamp01(revealMotion.target + step);
@@ -69,76 +120,128 @@ export function RevealHint() {
     }
   };
 
-  // Knob follows the reveal progress with a light rAF loop.
   useEffect(() => {
     let raf = 0;
+
     const loop = () => {
       const p = clamp01(revealMotion.value);
-      const pt = pointAt(p);
-      if (knobRef.current) {
-        knobRef.current.setAttribute("cx", pt.x.toFixed(2));
-        knobRef.current.setAttribute("cy", pt.y.toFixed(2));
-        knobRef.current.parentElement?.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+      const isDragging = revealMotion.dragging;
+      const isHovering = hoveringRef.current;
+      const pt = pointOnArc(p);
+
+      if (arcShellRef.current) {
+        arcShellRef.current.setAttribute("aria-valuenow", String(Math.round(p * 100)));
       }
+
+      if (knobRef.current) {
+        const leftPct = (pt.x / VB_W) * 100;
+        const topPct = (pt.y / VB_H) * 100;
+        const scale = isDragging ? 1.15 : isHovering ? 1.18 : 1;
+        knobRef.current.style.left = `${leftPct.toFixed(2)}%`;
+        knobRef.current.style.top = `${topPct.toFixed(2)}%`;
+        knobRef.current.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+      }
+
+      if (activeArcRef.current) {
+        activeArcRef.current.style.strokeDashoffset = (100 - p * 100).toFixed(2);
+        activeArcRef.current.style.opacity = p > 0.004 ? "0.9" : "0";
+      }
+
+      if (labelRef.current) {
+        labelRef.current.style.opacity = isDragging ? "0.95" : isHovering ? "0.88" : "0.72";
+      }
+
       raf = requestAnimationFrame(loop);
     };
+
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
 
   return (
     <div
-      className="absolute right-4 top-1/2 z-30 -translate-y-1/2 transition-opacity duration-1000 md:right-10"
+      className="pointer-events-none absolute right-5 top-1/2 z-30 flex -translate-y-1/2 items-center gap-0 transition-opacity duration-1000 sm:right-8 md:right-12"
       style={{ opacity: introDone ? 1 : 0 }}
     >
-      <div className="flex items-center gap-4">
-        <p className="text-[9px] font-medium uppercase tracking-[0.34em] text-foreground/70 md:text-[10px]">
-          {revealed ? "Drag to cover" : "Drag to reveal"}
-        </p>
+      {/* Quiet editorial instruction positioned snugly to the left of the arc */}
+      <p
+        ref={labelRef}
+        className="hidden -mr-5 whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.34em] text-foreground transition-opacity duration-300 sm:block sm:-mr-6 md:-mr-7"
+        style={{ opacity: 0.72 }}
+      >
+        {revealed ? "Drag to cover" : "Drag to reveal"}
+      </p>
+
+      {/* Right-hand interactive curved arc spinner */}
+      <div
+        ref={arcShellRef}
+        role="slider"
+        aria-label={revealed ? "Drag to cover the car" : "Drag to reveal the car"}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={0}
+        tabIndex={0}
+        data-cursor="hover"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+        onKeyDown={onKeyDown}
+        className="pointer-events-auto relative h-[142px] w-[82px] cursor-grab touch-none select-none outline-none active:cursor-grabbing sm:h-[176px] sm:w-[102px] md:h-[208px] md:w-[120px] focus-visible:outline-none focus-visible:[&_.vc-arc-knob]:ring-2 focus-visible:[&_.vc-arc-knob]:ring-white/80"
+      >
         <svg
-          width="96"
-          height="160"
-          viewBox="0 0 96 160"
+          ref={svgRef}
+          viewBox={`0 0 ${VB_W} ${VB_H}`}
           fill="none"
-          className="touch-none outline-none focus:outline-none focus-visible:outline-none focus-visible:[&>circle:last-child]:stroke-foreground focus-visible:[&>circle:last-child]:stroke-2"
-          data-cursor="hover"
-          role="slider"
-          aria-label="Reveal the car"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={0}
-          tabIndex={0}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onKeyDown={onKeyDown}
+          className="pointer-events-none block h-full w-full overflow-visible"
+          aria-hidden="true"
         >
+          {/* Base hairline arc track */}
           <path
-            d={`M ${arcStart.x.toFixed(2)} ${arcStart.y.toFixed(2)} A ${R} ${R} 0 0 1 ${arcEnd.x.toFixed(2)} ${arcEnd.y.toFixed(2)}`}
-            stroke="currentColor"
-            className="text-foreground/35"
-            strokeWidth="1"
-            fill="none"
+            d={ARC_PATH_D}
+            stroke="rgba(255,255,255,0.28)"
+            strokeWidth="1.05"
+            strokeLinecap="round"
           />
-          {[0, 0.5, 1].map((t) => {
-            const pt = pointAt(t);
-            return (
-              <line
-                key={t}
-                x1={pt.x - 4}
-                y1={pt.y}
-                x2={pt.x + 4}
-                y2={pt.y}
-                stroke="currentColor"
-                className="text-foreground/40"
-                strokeWidth="1"
-              />
-            );
-          })}
-          <circle r="16" className="fill-transparent" />
-          <circle ref={knobRef} r="5" className="fill-foreground" />
+
+          {/* Subtle bright progress trace along the arc as you drag */}
+          <path
+            ref={activeArcRef}
+            d={ARC_PATH_D}
+            pathLength="100"
+            stroke="rgba(255,255,255,0.88)"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeDasharray="100"
+            strokeDashoffset="100"
+            opacity="0"
+          />
+
+          {/* Delicate midpoint tick mark matching the clean dial aesthetic */}
+          <line
+            x1={MID_PT.x - 4.5}
+            y1={MID_PT.y}
+            x2={MID_PT.x + 4.5}
+            y2={MID_PT.y}
+            stroke="rgba(255,255,255,0.34)"
+            strokeWidth="1"
+          />
         </svg>
+
+        {/* Crisp white circular handle traveling smoothly along the right-hand arc */}
+        <span
+          ref={knobRef}
+          aria-hidden="true"
+          className="vc-arc-knob pointer-events-none absolute block h-[10px] w-[10px] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.45)] transition-[box-shadow] duration-200 sm:h-[11px] sm:w-[11px] md:h-[12px] md:w-[12px]"
+          style={{
+            left: `${(START_PT.x / VB_W) * 100}%`,
+            top: `${(START_PT.y / VB_H) * 100}%`,
+            transform: "translate(-50%, -50%)",
+            willChange: "left, top, transform",
+          }}
+        />
       </div>
     </div>
   );
