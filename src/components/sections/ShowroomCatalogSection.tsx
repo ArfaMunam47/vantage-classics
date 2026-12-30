@@ -1,5 +1,5 @@
-import { ArrowUpRight, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
 import collectionCamaro from "@/assets/images/catalog_camaro_ss_void_1798596727539.jpg";
 import collectionMustang from "@/assets/collection-mustang.jpg";
 import alfa33Studio from "@/assets/images/catalog_alfa_33_1798067631204.jpg";
@@ -408,19 +408,6 @@ const UNIFORM_COLLECTION_CONTACT_SHADOW = {
 } as const;
 
 export function ShowroomCatalogSection() {
-  const [selectedVehicle, setSelectedVehicle] = useState<CatalogVehicle | null>(null);
-
-  useEffect(() => {
-    if (!selectedVehicle) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedVehicle(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedVehicle]);
-
   return (
     <section
       id="our-collection"
@@ -532,7 +519,12 @@ export function ShowroomCatalogSection() {
                 </div>
 
                 {/* Isolated floating studio vehicle — pure black dissolves cleanly over tinted card */}
-                <div className="relative z-10 my-5 aspect-[16/9] w-full overflow-hidden">
+                <Link
+                  to="/vehicle/$vehicleId"
+                  params={{ vehicleId: car.id }}
+                  aria-label={`View details for ${car.year} ${car.maker} ${car.name}`}
+                  className="relative z-10 my-5 block aspect-[16/9] w-full overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                >
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0"
@@ -549,7 +541,7 @@ export function ShowroomCatalogSection() {
                       style={PURE_BLACK_BLEND_MASK}
                     />
                   </div>
-                </div>
+                </Link>
 
                 {/* Vehicle identity & details */}
                 <div className="relative z-10 flex flex-1 flex-col">
@@ -564,9 +556,9 @@ export function ShowroomCatalogSection() {
                   </p>
 
                   <div className="mt-auto border-t border-white/[0.12] pt-5">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedVehicle(car)}
+                    <Link
+                      to="/vehicle/$vehicleId"
+                      params={{ vehicleId: car.id }}
                       className="group/btn inline-flex min-h-[40px] cursor-pointer items-center gap-2 text-[10px] font-medium uppercase tracking-[0.26em] text-foreground transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
                     >
                       <span>View Details</span>
@@ -574,7 +566,7 @@ export function ShowroomCatalogSection() {
                         className="h-3.5 w-3.5 text-silver transition-transform duration-200 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5 motion-reduce:transition-none"
                         aria-hidden="true"
                       />
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </article>
@@ -662,9 +654,9 @@ export function ShowroomCatalogSection() {
                     />
 
                     {/* Uniform pure black studio vehicle stage with consistent diffused shadow */}
-                    <button
-                      type="button"
-                      onClick={() => setSelectedVehicle(vehicle)}
+                    <Link
+                      to="/vehicle/$vehicleId"
+                      params={{ vehicleId: vehicle.id }}
                       aria-label={`View details for ${vehicle.year} ${vehicle.maker} ${vehicle.name}`}
                       className="relative flex aspect-[16/10] w-full cursor-pointer items-center justify-center overflow-hidden bg-[#000000] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
                     >
@@ -705,7 +697,7 @@ export function ShowroomCatalogSection() {
                         className="pointer-events-none absolute inset-x-[12%] bottom-[25%] z-[2] h-[6%]"
                         style={UNIFORM_COLLECTION_CONTACT_SHADOW}
                       />
-                    </button>
+                    </Link>
 
                     {/* Minimal editorial caption directly beneath each floating vehicle */}
                     <div
@@ -727,9 +719,9 @@ export function ShowroomCatalogSection() {
                       </p>
 
                       <div className="mt-3">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedVehicle(vehicle)}
+                        <Link
+                          to="/vehicle/$vehicleId"
+                          params={{ vehicleId: vehicle.id }}
                           className="group/link inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-foreground/72 transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
                         >
                           <span>View Details</span>
@@ -737,7 +729,7 @@ export function ShowroomCatalogSection() {
                             className="h-3 w-3 text-silver/80 transition-transform duration-200 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5 motion-reduce:transition-none"
                             aria-hidden="true"
                           />
-                        </button>
+                        </Link>
                       </div>
                     </div>
                   </div>
@@ -747,107 +739,6 @@ export function ShowroomCatalogSection() {
           </div>
         </div>
       </div>
-
-      {/* Interactive vehicle preview dialog */}
-      {selectedVehicle && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="catalog-vehicle-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 p-4 backdrop-blur-md"
-          onClick={() => setSelectedVehicle(null)}
-        >
-          <div
-            className="w-full max-w-xl overflow-hidden rounded-3xl border border-white/[0.15] bg-[rgba(11,12,16,0.95)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_32px_90px_rgba(0,0,0,0.92)] backdrop-blur-2xl sm:p-7"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-silver/75">
-                  {selectedVehicle.maker} <span className="mx-1.5 text-white/25">/</span>{" "}
-                  {selectedVehicle.year}
-                </p>
-                <h3
-                  id="catalog-vehicle-title"
-                  className="mt-1 font-serif text-3xl font-normal italic text-foreground"
-                >
-                  {selectedVehicle.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                aria-label="Close vehicle details"
-                onClick={() => setSelectedVehicle(null)}
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/14 text-muted-foreground transition-colors hover:border-white/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="relative my-5 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#000000]">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[3%] bottom-[12%] z-0 h-[22%]"
-                style={UNIFORM_COLLECTION_SHADOW_POOL}
-              />
-              <div
-                className="relative z-[1] h-full w-full"
-                style={
-                  selectedVehicle.softenEdges
-                    ? COLLECTION_STUDIO_VERTICAL_MASK
-                    : COLLECTION_PROFILE_VERTICAL_MASK
-                }
-              >
-                <img
-                  src={selectedVehicle.image}
-                  alt={selectedVehicle.alt}
-                  className="h-full w-full object-contain object-center"
-                  style={
-                    selectedVehicle.softenEdges
-                      ? COLLECTION_STUDIO_RADIAL_MASK
-                      : COLLECTION_PROFILE_HORIZONTAL_MASK
-                  }
-                />
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[12%] bottom-[23%] z-[2] h-[6%]"
-                style={UNIFORM_COLLECTION_CONTACT_SHADOW}
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] uppercase tracking-[0.24em] text-silver/75">
-              <span>{selectedVehicle.category}</span>
-              <span aria-hidden="true" className="text-white/25">
-                ·
-              </span>
-              <span>{selectedVehicle.origin}</span>
-            </div>
-
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              {selectedVehicle.description}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-white/[0.08] pt-5">
-              <a
-                href="#contact"
-                onClick={() => setSelectedVehicle(null)}
-                className="inline-flex min-h-[42px] items-center rounded-full border border-white/18 bg-white/[0.04] px-5 py-2 text-[10px] uppercase tracking-[0.24em] text-foreground transition-colors hover:border-silver/50 hover:bg-white/[0.1]"
-              >
-                Enquire
-              </a>
-              <a
-                href={selectedVehicle.targetHref}
-                onClick={() => setSelectedVehicle(null)}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-foreground px-6 py-2 text-[10px] font-medium uppercase tracking-[0.24em] text-background transition-colors hover:bg-silver"
-              >
-                <span>{selectedVehicle.targetLabel}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
