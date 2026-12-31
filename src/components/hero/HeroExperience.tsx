@@ -1,16 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import {
-  ACESFilmicToneMapping,
-  MathUtils,
-  type Camera,
-} from "three";
-import {
-  clamp01,
-  revealMotion,
-  smoothstep,
-  useRevealFlags,
-} from "@/lib/reveal";
+import { ACESFilmicToneMapping, MathUtils, type Camera } from "three";
+import { clamp01, revealMotion, smoothstep, useRevealFlags } from "@/lib/reveal";
 import { StudioEnvironment } from "./StudioEnvironment";
 import { CarModel } from "./CarModel";
 import { CarCover } from "./CarCover";
@@ -28,21 +19,22 @@ function CameraRig() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const reducedMotion = useRevealFlags.getState().reducedMotion;
+    const dampSpeed = revealMotion.dragging ? 10 : 5.2;
     const damped = reducedMotion
       ? revealMotion.target
-      : MathUtils.damp(revealMotion.value, revealMotion.target, 14, dt);
-    revealMotion.value = Math.abs(revealMotion.target - damped) < 0.015
-      ? revealMotion.target
-      : damped;
-    const complete = revealMotion.value > 0.995;
-    if (complete !== useRevealFlags.getState().revealed) {
+      : MathUtils.damp(revealMotion.value, revealMotion.target, dampSpeed, dt);
+    revealMotion.value =
+      Math.abs(revealMotion.target - damped) < 0.002 ? revealMotion.target : damped;
+    const wasRevealed = useRevealFlags.getState().revealed;
+    const complete = wasRevealed ? revealMotion.value > 0.97 : revealMotion.value >= 0.992;
+    if (complete !== wasRevealed) {
       useRevealFlags.getState().setRevealed(complete);
     }
 
     const p = smoothstep(revealMotion.value);
     const t = state.clock.elapsedTime;
-    const wide = size.width / size.height < 0.85;
-    const distance = wide ? 1.38 : 1;
+    const portrait = size.width / size.height < 0.85;
+    const distance = portrait ? 1.54 : 1;
 
     // Calm idle drift + gentle parallax, kept subtle to stay cinematic
     const swayX = Math.sin(t * 0.16) * 0.14;
@@ -53,13 +45,19 @@ function CameraRig() {
 
     const cam = camera as Camera;
     cam.position.set(
-      MathUtils.lerp(CAMERA_START[0], CAMERA_END[0], p) * distance + swayX + parallax.current.x * parallaxScale,
-      MathUtils.lerp(CAMERA_START[1], CAMERA_END[1], p) * distance + swayY - parallax.current.y * parallaxScale * 0.5,
+      MathUtils.lerp(CAMERA_START[0], CAMERA_END[0], p) * distance +
+        swayX +
+        parallax.current.x * parallaxScale,
+      MathUtils.lerp(CAMERA_START[1], CAMERA_END[1], p) * distance +
+        swayY -
+        parallax.current.y * parallaxScale * 0.5,
       MathUtils.lerp(CAMERA_START[2], CAMERA_END[2], p) * distance,
     );
     cam.lookAt(
       MathUtils.lerp(TARGET_START[0], TARGET_END[0], p) - parallax.current.x * 0.25,
-      MathUtils.lerp(TARGET_START[1], TARGET_END[1], p) + parallax.current.y * 0.15,
+      MathUtils.lerp(TARGET_START[1], TARGET_END[1], p) +
+        (portrait ? 0.08 : 0) +
+        parallax.current.y * 0.15,
       MathUtils.lerp(TARGET_START[2], TARGET_END[2], p),
     );
   });
@@ -67,18 +65,14 @@ function CameraRig() {
   // Wider field of view on portrait screens so the car always fits
   useEffect(() => {
     const wide = size.width / size.height >= 0.85;
-    (camera as Camera & { fov: number }).fov = wide ? 32 : 44;
+    (camera as Camera & { fov: number }).fov = wide ? 32 : 46;
     (camera as Camera & { updateProjectionMatrix: () => void }).updateProjectionMatrix();
   }, [camera, size]);
 
   return null;
 }
 
-export default function HeroExperience({
-  onSceneReady,
-}: {
-  onSceneReady?: () => void;
-}) {
+export default function HeroExperience({ onSceneReady }: { onSceneReady?: () => void }) {
   const setReducedMotion = useRevealFlags((s) => s.setReducedMotion);
   const setIntroDone = useRevealFlags((s) => s.setIntroDone);
 
@@ -96,10 +90,7 @@ export default function HeroExperience({
     return () => window.clearTimeout(t);
   }, [setIntroDone]);
 
-  const gl = useMemo(
-    () => ({ antialias: true, powerPreference: "high-performance" as const }),
-    [],
-  );
+  const gl = useMemo(() => ({ antialias: true, powerPreference: "high-performance" as const }), []);
 
   return (
     <Canvas

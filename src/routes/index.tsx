@@ -35,7 +35,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Vantage Classics — Rediscover the Classics" },
       {
         property: "og:description",
-        content: "A cinematic collection of classic cars, from a hands-on Mustang reveal to enduring automotive icons.",
+        content:
+          "A cinematic collection of classic cars, from a hands-on Mustang reveal to enduring automotive icons.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -86,7 +87,7 @@ function Index() {
       <section
         id="home"
         aria-label="Vantage Classics Mustang reveal"
-        className="relative h-screen min-h-[560px] w-full overflow-hidden bg-background text-foreground"
+        className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-background text-foreground md:h-screen"
       >
         {hasWebGL === false ? (
           <StaticFallback />

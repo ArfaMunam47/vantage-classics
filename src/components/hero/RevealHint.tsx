@@ -41,11 +41,12 @@ export function RevealHint() {
 
   const hoveringRef = useRef(false);
   const dragStartOffsetRef = useRef(0);
+  const activePointerIdRef = useRef<number | null>(null);
 
   const revealed = useRevealFlags((s) => s.revealed);
   const introDone = useRevealFlags((s) => s.introDone);
 
-  /** Converts a viewport pointer position into viewBox coordinates and arc progress. */
+  /** Converts a viewport pointer position into viewBox coordinates and smooth scrub progress. */
   const progressFromPointer = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
     if (!svg) return revealMotion.target;
@@ -53,23 +54,78 @@ export function RevealHint() {
     if (rect.width <= 1 || rect.height <= 1) return revealMotion.target;
     const vx = ((clientX - rect.left) / rect.width) * VB_W;
     const vy = ((clientY - rect.top) / rect.height) * VB_H;
+
+    // If the user drifts left past the arc origin, fall back smoothly to vertical travel
+    // so Math.atan2 never flips between 0 and 1.
+    if (vx <= CX + 10) {
+      return clamp01((vy - START_PT.y) / (END_PT.y - START_PT.y));
+    }
+
     return arcProgressFromPoint(vx, vy);
   };
+
+  /** Applies raw drag progress while decaying grab offset near both ends so 0 and 1 are always reachable. */
+  const applyDragProgress = (raw: number) => {
+    const endFade = Math.min(1, Math.min(raw / 0.22, (1 - raw) / 0.22));
+    const weightedOffset = dragStartOffsetRef.current * Math.max(0, endFade);
+    revealMotion.target = clamp01(raw + weightedOffset);
+  };
+
+  const finishDrag = () => {
+    if (!revealMotion.dragging) return;
+    revealMotion.dragging = false;
+    dragStartOffsetRef.current = 0;
+    activePointerIdRef.current = null;
+
+    // Smoothly complete the reveal when released near the end, or settle cleanly at start,
+    // so the silk cover never hangs awkwardly stuck halfway over the car.
+    if (revealMotion.target >= 0.72) {
+      revealMotion.target = 1;
+    } else if (revealMotion.target <= 0.16) {
+      revealMotion.target = 0;
+    }
+  };
+
+  useEffect(() => {
+    const onWindowMove = (e: PointerEvent) => {
+      if (!revealMotion.dragging) return;
+      if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return;
+      applyDragProgress(progressFromPointer(e.clientX, e.clientY));
+    };
+
+    const onWindowUp = (e: PointerEvent) => {
+      if (!revealMotion.dragging) return;
+      if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return;
+      finishDrag();
+    };
+
+    window.addEventListener("pointermove", onWindowMove, { passive: true });
+    window.addEventListener("pointerup", onWindowUp);
+    window.addEventListener("pointercancel", onWindowUp);
+    window.addEventListener("blur", finishDrag);
+    return () => {
+      window.removeEventListener("pointermove", onWindowMove);
+      window.removeEventListener("pointerup", onWindowUp);
+      window.removeEventListener("pointercancel", onWindowUp);
+      window.removeEventListener("blur", finishDrag);
+    };
+  }, []);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.stopPropagation();
     revealMotion.dragging = true;
+    activePointerIdRef.current = e.pointerId;
 
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      // Ignore synthetic pointer capture errors
+      // Window listeners remain active as a reliable fallback
     }
 
     const raw = progressFromPointer(e.clientX, e.clientY);
     const delta = revealMotion.target - raw;
-    if (Math.abs(delta) <= 0.14) {
+    if (Math.abs(delta) <= 0.12) {
       dragStartOffsetRef.current = delta;
     } else {
       dragStartOffsetRef.current = 0;
@@ -79,8 +135,8 @@ export function RevealHint() {
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!revealMotion.dragging) return;
-    const raw = progressFromPointer(e.clientX, e.clientY);
-    revealMotion.target = clamp01(raw + dragStartOffsetRef.current);
+    if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return;
+    applyDragProgress(progressFromPointer(e.clientX, e.clientY));
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -91,8 +147,7 @@ export function RevealHint() {
         // Ignore release errors
       }
     }
-    revealMotion.dragging = false;
-    dragStartOffsetRef.current = 0;
+    finishDrag();
   };
 
   const onPointerEnter = () => {
@@ -160,7 +215,7 @@ export function RevealHint() {
 
   return (
     <div
-      className="pointer-events-none absolute right-5 top-1/2 z-30 flex -translate-y-1/2 items-center gap-0 transition-opacity duration-1000 sm:right-8 md:right-12"
+      className="pointer-events-none absolute right-2 top-[58%] z-30 flex -translate-y-1/2 items-center gap-0 transition-opacity duration-1000 sm:right-8 sm:top-1/2 md:right-12"
       style={{ opacity: introDone ? 1 : 0 }}
     >
       {/* Quiet editorial instruction positioned snugly to the left of the arc */}
@@ -189,7 +244,7 @@ export function RevealHint() {
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
         onKeyDown={onKeyDown}
-        className="pointer-events-auto relative h-[142px] w-[82px] cursor-grab touch-none select-none outline-none active:cursor-grabbing sm:h-[176px] sm:w-[102px] md:h-[208px] md:w-[120px] focus-visible:outline-none focus-visible:[&_.vc-arc-knob]:ring-2 focus-visible:[&_.vc-arc-knob]:ring-white/80"
+        className="pointer-events-auto relative h-[126px] w-[72px] cursor-grab touch-none select-none outline-none active:cursor-grabbing sm:h-[176px] sm:w-[102px] md:h-[208px] md:w-[120px] focus-visible:outline-none focus-visible:[&_.vc-arc-knob]:ring-2 focus-visible:[&_.vc-arc-knob]:ring-white/80"
       >
         <svg
           ref={svgRef}

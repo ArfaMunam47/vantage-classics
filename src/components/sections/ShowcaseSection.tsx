@@ -141,40 +141,16 @@ const SHOWCASE_VEHICLES: readonly ShowcaseVehicle[] = [
 
 /**
  * Clean isolation mask locked tightly to the shared tire contact plane
- * so inconsistent baked-in studio floor glows and reflections dissolve
- * before our uniform diffused floor shadow/light pool is rendered.
+ * so baked-in studio floor reflections dissolve cleanly into pure #000000
+ * with zero shadow or floor glow beneath any vehicle.
  */
 const ISOLATED_CAR_MASK_STYLE = {
   maskImage:
-    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 74%, transparent 75.7%)",
+    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 73.6%, transparent 74.8%)",
   maskComposite: "intersect",
   WebkitMaskImage:
-    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 74%, transparent 75.7%)",
+    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 73.6%, transparent 74.8%)",
   WebkitMaskComposite: "source-in",
-} as const;
-
-/** Shared diffused studio pool applied identically underneath every vehicle. */
-const UNIFORM_FLOOR_POOL_STYLE = {
-  top: "75.6%",
-  left: "50%",
-  width: "84%",
-  height: "14%",
-  transform: "translate(-50%, -36%)",
-  filter: "blur(10px)",
-  background:
-    "radial-gradient(ellipse 48% 46% at 50% 50%, rgba(190, 200, 218, 0.1) 0%, rgba(128, 138, 156, 0.036) 46%, rgba(0, 0, 0, 0) 76%)",
-} as const;
-
-/** Shared soft tire contact shadow carving gently into the diffused floor pool. */
-const UNIFORM_CONTACT_SHADOW_STYLE = {
-  top: "74.9%",
-  left: "50%",
-  width: "66%",
-  height: "3.4%",
-  transform: "translate(-50%, -50%)",
-  filter: "blur(4px)",
-  background:
-    "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.44) 55%, rgba(0, 0, 0, 0) 100%)",
 } as const;
 
 function clamp(value: number, min: number, max: number): number {
@@ -183,29 +159,29 @@ function clamp(value: number, min: number, max: number): number {
 
 function getStageMetrics(viewportWidth: number, viewportHeight: number) {
   if (viewportWidth < 640) {
-    const slideW = Math.min(viewportWidth * 0.92, 500, viewportHeight * 1.12);
+    const slideW = Math.min(viewportWidth * 0.94, 540, viewportHeight * 1.14);
     return {
       slideW,
-      stepX: slideW * 1.02,
+      stepX: slideW * 1.06,
       radiusZ: 170,
       liftY: 12,
       maxTiltY: 9,
     };
   }
   if (viewportWidth < 1024) {
-    const slideW = Math.min(viewportWidth * 0.78, 760, viewportHeight * 1.08);
+    const slideW = Math.min(viewportWidth * 0.84, 840, viewportHeight * 1.12);
     return {
       slideW,
-      stepX: slideW * 0.98,
+      stepX: slideW * 1.04,
       radiusZ: 250,
       liftY: 18,
       maxTiltY: 12,
     };
   }
-  const slideW = Math.min(viewportWidth * 0.68, 1080, viewportHeight * 1.12);
+  const slideW = Math.min(viewportWidth * 0.74, 1200, viewportHeight * 1.16);
   return {
     slideW,
-    stepX: slideW * 0.96,
+    stepX: slideW * 1.02,
     radiusZ: 340,
     liftY: 22,
     maxTiltY: 14,
@@ -235,10 +211,7 @@ export function ShowcaseSection() {
     target: 0,
   });
 
-  // Deliberate double-click activation flag for desktop mouse click-and-drag exploration.
-  const controlActiveRef = useRef(false);
-
-  // Pointer drag state (touch swipe + activated mouse drag).
+  // Pointer drag state (direct mouse click-and-drag + touch swipe).
   const dragRef = useRef({
     active: false,
     pointerId: -1,
@@ -250,7 +223,6 @@ export function ShowcaseSection() {
   });
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isControlActive, setIsControlActive] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const activeVehicle = SHOWCASE_VEHICLES[activeIndex] ?? SHOWCASE_VEHICLES[0]!;
@@ -310,12 +282,12 @@ export function ShowcaseSection() {
         const tz = reduced ? 0 : -depthFactor * radiusZ * 0.55;
         const ty = reduced ? 0 : -Math.pow(depthFactor, 1.15) * liftY;
         const rotY = reduced ? 0 : -clamp(diff, -1, 1) * maxTiltY;
-        // Hero scaling: featured car smoothly rises to 1.06 while neighboring cars recede to 0.80 / 0.66.
+        // Hero scaling: spotlight car commands the frame at 1.14 while neighbors recede to 0.78 / 0.62.
         const scale = reduced
-          ? 0.92 + 0.08 * focus
+          ? 0.92 + 0.14 * focus
           : absDiff <= 1
-            ? 0.8 + 0.26 * focus * focus
-            : Math.max(0.64, 0.8 - (absDiff - 1) * 0.16);
+            ? 0.78 + 0.36 * focus * focus
+            : Math.max(0.62, 0.78 - (absDiff - 1) * 0.16);
 
         const opacity =
           absDiff <= 1 ? 1 - absDiff * 0.5 : Math.max(0, 0.5 * (1 - (absDiff - 1) / 0.85));
@@ -419,16 +391,9 @@ export function ShowcaseSection() {
     };
   }, [maxIndex, renderSequence, syncActiveMetadata]);
 
-  // Keyboard step support (strictly clamped 0..7) and Escape to deactivate manual grab mode.
+  // Keyboard step support (strictly clamped).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && controlActiveRef.current) {
-        controlActiveRef.current = false;
-        setIsControlActive(false);
-        setIsDragging(false);
-        return;
-      }
-
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
 
       const targetEl = event.target as HTMLElement | null;
@@ -466,41 +431,42 @@ export function ShowcaseSection() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [maxIndex]);
 
-  const deactivateControl = useCallback(() => {
-    controlActiveRef.current = false;
-    setIsControlActive(false);
-    setIsDragging(false);
-  }, []);
+  // Horizontal trackpad / mouse-wheel swipe support without blocking vertical scroll.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    let snapTimer = 0;
 
-  /** Double-click activates (or toggles off) manual drag control without moving the cars. */
-  const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    window.getSelection?.()?.removeAllRanges?.();
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 1) {
+        return;
+      }
+      event.preventDefault();
+      const stepPx = Math.max(220, metricsRef.current.slideW * 0.65);
+      stateRef.current.target = clamp(stateRef.current.target + event.deltaX / stepPx, 0, maxIndex);
+      scheduleFrameRef.current();
 
-    const nextActive = !controlActiveRef.current;
-    controlActiveRef.current = nextActive;
-    setIsControlActive(nextActive);
-    if (!nextActive) {
-      setIsDragging(false);
-    }
-  };
+      window.clearTimeout(snapTimer);
+      snapTimer = window.setTimeout(() => {
+        stateRef.current.target = clamp(Math.round(stateRef.current.target), 0, maxIndex);
+        scheduleFrameRef.current();
+      }, 180);
+    };
 
-  const handleMouseLeave = () => {
-    if (!dragRef.current.active) {
-      deactivateControl();
-    }
-  };
+    stage.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.clearTimeout(snapTimer);
+      stage.removeEventListener("wheel", onWheel);
+    };
+  }, [maxIndex]);
 
   /**
-   * Manual click-and-drag control:
-   * - On desktop mouse, requires deliberate double-click activation first so casual hovering
-   *   or passing the cursor never moves the collection.
-   * - On touch devices, direct horizontal swiping works naturally and stops immediately on lift.
+   * Direct manual cursor click-and-drag & touch swipe control:
+   * - Clicking and dragging horizontally with the mouse cursor immediately moves the cars.
+   * - Releasing gently settles onto the nearest classic so the car stays cleanly centered.
    */
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse") {
-      if (event.button !== 0 || !controlActiveRef.current) return;
-    }
+    if (event.pointerType === "mouse" && event.button !== 0) return;
 
     dragRef.current = {
       active: true,
@@ -557,6 +523,15 @@ export function ShowcaseSection() {
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) return;
 
+    const delta = stateRef.current.target - drag.startTarget;
+    const startRounded = Math.round(drag.startTarget);
+    let snapped = Math.round(stateRef.current.target);
+    if (snapped === startRounded && Math.abs(delta) > 0.14) {
+      snapped = startRounded + (delta > 0 ? 1 : -1);
+    }
+    stateRef.current.target = clamp(snapped, 0, maxIndex);
+    scheduleFrameRef.current();
+
     drag.active = false;
     drag.lockedHorizontal = false;
     setIsDragging(false);
@@ -594,7 +569,7 @@ export function ShowcaseSection() {
               {activeVehicle.model}
             </span>
           </h2>
-          <p className="mt-2.5 text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+          <p className="mt-2.5 text-[10px] leading-relaxed uppercase tracking-[0.16em] text-muted-foreground sm:leading-normal sm:tracking-[0.26em]">
             {activeVehicle.year} <span className="mx-1.5 text-silver/40">·</span>{" "}
             {activeVehicle.variant} <span className="mx-1.5 text-silver/40">·</span>{" "}
             {activeVehicle.engine} <span className="mx-1.5 text-silver/40">·</span>{" "}
@@ -604,11 +579,9 @@ export function ShowcaseSection() {
         </div>
       </header>
 
-      {/* Manual linear 3D gallery stage — double-click to activate drag control */}
+      {/* Manual linear 3D gallery stage — click and drag directly with cursor */}
       <div
         ref={stageRef}
-        onMouseLeave={handleMouseLeave}
-        onDoubleClick={handleDoubleClick}
         onDragStart={(event) => event.preventDefault()}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -617,7 +590,7 @@ export function ShowcaseSection() {
         data-cursor="hover"
         style={{ touchAction: "pan-y" }}
         className={`relative z-20 my-2 flex min-h-[280px] w-full flex-1 select-none items-center justify-center overflow-hidden bg-transparent sm:min-h-[360px] md:min-h-[440px] ${
-          isDragging ? "cursor-grabbing" : isControlActive ? "cursor-grab" : "cursor-default"
+          isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
         <div className="absolute inset-0 bg-transparent">
@@ -631,7 +604,7 @@ export function ShowcaseSection() {
               aria-roledescription="slide"
               aria-label={`${index + 1} of ${count}: ${vehicle.year} ${vehicle.maker} ${vehicle.model}`}
               aria-hidden={index !== activeIndex}
-              className="pointer-events-none absolute top-1/2 left-1/2 aspect-[1376/768] w-[min(92vw,500px,112svh)] select-none bg-transparent will-change-[transform,opacity] sm:w-[min(78vw,760px,108svh)] lg:w-[min(68vw,1080px,112svh)]"
+              className="pointer-events-none absolute top-1/2 left-1/2 aspect-[1376/768] w-[min(94vw,540px,114svh)] select-none bg-transparent will-change-[transform,opacity] sm:w-[min(84vw,840px,112svh)] lg:w-[min(74vw,1200px,116svh)]"
               style={{
                 transformOrigin: "50% 56%",
                 mixBlendMode: "lighten",
@@ -641,26 +614,12 @@ export function ShowcaseSection() {
                 filter: index === 1 ? "blur(2.1px)" : "none",
                 transform:
                   index === 0
-                    ? "translate3d(-50%, -50%, 0) scale(1.06)"
-                    : "translate3d(-50%, -50%, 0) scale(0.8)",
+                    ? "translate3d(-50%, -50%, 0) scale(1.14)"
+                    : "translate3d(-50%, -50%, 0) scale(0.78)",
                 backfaceVisibility: "hidden",
               }}
             >
-              {/* Consistent soft diffused floor pool underneath every vehicle */}
-              <div
-                aria-hidden="true"
-                data-floor-pool="uniform"
-                className="pointer-events-none absolute z-0 rounded-full"
-                style={UNIFORM_FLOOR_POOL_STYLE}
-              />
-              {/* Consistent soft contact shadow anchoring every vehicle identically */}
-              <div
-                aria-hidden="true"
-                data-contact-shadow="uniform"
-                className="pointer-events-none absolute z-[1] rounded-full"
-                style={UNIFORM_CONTACT_SHADOW_STYLE}
-              />
-              {/* Isolated vehicle — blends smoothly over the continuous #000000 gallery */}
+              {/* Isolated vehicle floating purely against #000000 with zero shadow or floor glow */}
               <div
                 className="relative z-10 h-full w-full overflow-hidden bg-transparent"
                 style={ISOLATED_CAR_MASK_STYLE}
@@ -671,10 +630,11 @@ export function ShowcaseSection() {
                   draggable={false}
                   loading="eager"
                   decoding="sync"
-                  fetchPriority={index < 3 ? "high" : "auto"}
+                  fetchPriority="high"
                   className="h-full w-full select-none object-contain"
                   style={{
                     transform: `translate3d(${vehicle.alignX}%, ${vehicle.alignY}%, 0)`,
+                    filter: "contrast(1.08) brightness(1.03) saturate(1.05)",
                   }}
                 />
               </div>
@@ -683,7 +643,7 @@ export function ShowcaseSection() {
         </div>
       </div>
 
-      {/* Minimal footer — description + quiet Explore / active control cue & numeric index */}
+      {/* Minimal footer — description + quiet Explore / drag cue & numeric index */}
       <footer className="relative z-30 mx-auto w-full max-w-[1440px] px-6 md:px-12">
         <div className="flex flex-col gap-5 border-t border-border/50 pt-5 sm:flex-row sm:items-end sm:justify-between">
           <p
@@ -696,10 +656,10 @@ export function ShowcaseSection() {
           <div className="flex shrink-0 items-center gap-5">
             <span
               className={`text-[10px] uppercase tracking-[0.34em] transition-colors duration-500 ${
-                isDragging || isControlActive ? "text-foreground/95" : "text-silver/60"
+                isDragging ? "text-foreground/95" : "text-silver/60"
               }`}
             >
-              {isDragging ? "Dragging" : isControlActive ? "Drag to explore" : "Explore"}
+              {isDragging ? "Dragging" : "Explore"}
             </span>
             <span className="h-px w-6 bg-white/20" aria-hidden="true" />
             <span className="text-[10px] tabular-nums uppercase tracking-[0.28em] text-muted-foreground">

@@ -319,7 +319,7 @@ export function HeritageSection() {
                   />
                 </svg>
 
-                {/* Integrated bottom-right angular cut + precision three-stripe accent */}
+                {/* Integrated bottom-right angular corner arc */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 64 28"
@@ -331,9 +331,6 @@ export function HeritageSection() {
                     stroke={`rgb(${card.glintRgb})`}
                     strokeWidth="1.2"
                   />
-                  <path d="M12 24 L17 17" stroke={`rgba(${card.rimRgb}, 0.45)`} strokeWidth="2" />
-                  <path d="M19 24 L24 17" stroke={`rgba(${card.rimRgb}, 0.72)`} strokeWidth="2" />
-                  <path d="M26 24 L31 17" stroke={`rgba(${card.glintRgb}, 0.95)`} strokeWidth="2" />
                 </svg>
 
                 {/* Subtle symmetrical mid-side metallic reflection ticks */}

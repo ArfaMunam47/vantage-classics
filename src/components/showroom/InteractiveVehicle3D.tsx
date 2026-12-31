@@ -36,6 +36,7 @@ interface InteractiveVehicle3DProps {
   cameraAngle: CameraAngleId;
   resetSignal: number;
   onUserInteract?: () => void;
+  onLoadError?: () => void;
 }
 
 interface CameraPreset {
@@ -45,38 +46,48 @@ interface CameraPreset {
   readonly maxDist: number;
 }
 
-const CAMERA_PRESETS: Record<CameraAngleId, CameraPreset> = {
-  "three-quarter": {
-    pos: [4.25, 1.42, 4.15],
-    target: [0, 0.62, 0.05],
-    minDist: 2.3,
-    maxDist: 10.5,
-  },
-  front: {
-    pos: [0.0, 1.05, 5.45],
-    target: [0, 0.68, 0.0],
-    minDist: 2.3,
-    maxDist: 10.5,
-  },
-  side: {
-    pos: [5.95, 1.0, 0.0],
-    target: [0, 0.66, 0.0],
-    minDist: 2.6,
-    maxDist: 11.0,
-  },
-  rear: {
-    pos: [0.0, 1.15, -5.55],
-    target: [0, 0.7, 0.0],
-    minDist: 2.3,
-    maxDist: 10.5,
-  },
-  interior: {
-    pos: [-0.32, 1.12, -0.52],
-    target: [0.22, 0.9, 0.85],
-    minDist: 0.45,
-    maxDist: 9.5,
-  },
-};
+function buildPresetsForSize(size: THREE.Vector3): Record<CameraAngleId, CameraPreset> {
+  const length = Math.max(size.z, 3.8);
+  const height = Math.max(size.y, 1.2);
+  const width = Math.max(size.x, 1.6);
+  const span = Math.max(length, width * 2.2);
+  const midY = height * 0.44;
+  return {
+    "three-quarter": {
+      pos: [span * 0.72, height * 0.94, span * 0.74],
+      target: [0, midY, span * 0.015],
+      minDist: span * 0.46,
+      maxDist: span * 2.2,
+    },
+    front: {
+      pos: [0.0, height * 0.72, span * 0.98],
+      target: [0, midY + height * 0.04, 0.0],
+      minDist: span * 0.48,
+      maxDist: span * 2.2,
+    },
+    side: {
+      pos: [span * 1.12, height * 0.68, 0.0],
+      target: [0, midY + height * 0.03, 0.0],
+      minDist: span * 0.56,
+      maxDist: span * 2.3,
+    },
+    rear: {
+      pos: [0.0, height * 0.78, -span * 1.0],
+      target: [0, midY + height * 0.05, 0.0],
+      minDist: span * 0.48,
+      maxDist: span * 2.2,
+    },
+    interior: {
+      pos: [-width * 0.16, height * 0.84, -length * 0.1],
+      target: [width * 0.12, height * 0.68, length * 0.18],
+      minDist: 0.45,
+      maxDist: span * 1.9,
+    },
+  };
+}
+
+const DEFAULT_SIZE = new THREE.Vector3(1.84, 1.32, 4.72);
+const DEFAULT_PRESETS = buildPresetsForSize(DEFAULT_SIZE);
 
 const PAINT_MESH_NAMES = new Set([
   "Body_Top",
@@ -199,17 +210,17 @@ function buildWheelInsert(
   g.add(hub);
 
   if (design === "wire") {
-    const spokeGeo = new THREE.CylinderGeometry(0.0045, 0.0045, r * 0.92, 6);
+    const spokeGeo = new THREE.CylinderGeometry(0.0042, 0.0042, r * 0.92, 6);
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI * 2) / 16;
       const s = new THREE.Mesh(spokeGeo, spokeMat);
-      s.position.set(0.01, Math.sin(a) * r * 0.46, Math.cos(a) * r * 0.46);
-      s.rotation.x = a + 0.22;
+      s.position.set(0.01, Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46);
+      s.rotation.x = a + 0.16;
       g.add(s);
 
       const s2 = new THREE.Mesh(spokeGeo, spokeMat);
-      s2.position.set(0.025, Math.sin(a) * r * 0.46, Math.cos(a) * r * 0.46);
-      s2.rotation.x = a - 0.22;
+      s2.position.set(0.024, Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46);
+      s2.rotation.x = a - 0.16;
       g.add(s2);
     }
     // Two-eared knock-off spinner
@@ -284,21 +295,23 @@ export function InteractiveVehicle3D({
   cameraAngle,
   resetSignal,
   onUserInteract,
+  onLoadError,
 }: InteractiveVehicle3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const configRef = useRef(config);
   const angleRef = useRef(cameraAngle);
   const onUserInteractRef = useRef(onUserInteract);
+  const onLoadErrorRef = useRef(onLoadError);
   const applyConfigRef = useRef<((cfg: Vehicle3DConfig) => void) | null>(null);
   const startTransitionRef = useRef<((angle: CameraAngleId) => void) | null>(null);
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   configRef.current = config;
   angleRef.current = cameraAngle;
   onUserInteractRef.current = onUserInteract;
+  onLoadErrorRef.current = onLoadError;
 
   // Apply live customization updates without tearing down WebGL context
   useEffect(() => {
@@ -319,11 +332,12 @@ export function InteractiveVehicle3D({
     const height = container.clientHeight || 600;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#f5f2eb");
-    scene.fog = new THREE.Fog("#f5f2eb", 11, 26);
+    scene.background = new THREE.Color("#000000");
+    scene.fog = new THREE.Fog("#000000", 14, 30);
 
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.08, 60);
-    const initialPreset = CAMERA_PRESETS[angleRef.current];
+    let cameraPresets = DEFAULT_PRESETS;
+    const camera = new THREE.PerspectiveCamera(33, width / height, 0.08, 60);
+    const initialPreset = cameraPresets[angleRef.current];
     camera.position.set(...initialPreset.pos);
 
     const renderer = new THREE.WebGLRenderer({
@@ -333,7 +347,7 @@ export function InteractiveVehicle3D({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.18;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -348,11 +362,11 @@ export function InteractiveVehicle3D({
     roomEnv.dispose();
     pmrem.dispose();
 
-    // Balanced bright warm-ivory luxury showroom lighting
-    const hemi = new THREE.HemisphereLight(0xfaf8f3, 0xcac3b8, 0.95);
+    // Sculpted obsidian studio lighting matching Vantage Classics dark gallery
+    const hemi = new THREE.HemisphereLight(0xeef1f7, 0x1a1c22, 0.72);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ea, 2.1);
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.35);
     keyLight.position.set(5.5, 8.2, 5.2);
     keyLight.castShadow = !isSoftwareGl;
     if (!isSoftwareGl) {
@@ -386,9 +400,33 @@ export function InteractiveVehicle3D({
       scene.add(sideSoftbox);
     }
 
-    // Seamless shadow-catching floor blended invisibly into #f5f2eb
+    // Soft diffused silver-grey floor pool fading seamlessly into pure black
+    const floorPoolCanvas = document.createElement("canvas");
+    floorPoolCanvas.width = 512;
+    floorPoolCanvas.height = 512;
+    const fpCtx = floorPoolCanvas.getContext("2d")!;
+    const fpGrad = fpCtx.createRadialGradient(256, 256, 18, 256, 256, 250);
+    fpGrad.addColorStop(0, "rgba(186, 196, 214, 0.16)");
+    fpGrad.addColorStop(0.46, "rgba(110, 120, 138, 0.06)");
+    fpGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    fpCtx.fillStyle = fpGrad;
+    fpCtx.fillRect(0, 0, 512, 512);
+    const floorPoolTex = new THREE.CanvasTexture(floorPoolCanvas);
+    floorPoolTex.colorSpace = THREE.SRGBColorSpace;
+    const floorPoolGeo = new THREE.PlaneGeometry(14, 14);
+    const floorPoolMat = new THREE.MeshBasicMaterial({
+      map: floorPoolTex,
+      transparent: true,
+      depthWrite: false,
+    });
+    const floorPool = new THREE.Mesh(floorPoolGeo, floorPoolMat);
+    floorPool.rotation.x = -Math.PI / 2;
+    floorPool.position.y = -0.002;
+    scene.add(floorPool);
+
+    // Seamless shadow-catching floor blended invisibly into #000000
     const shadowFloorGeo = new THREE.PlaneGeometry(36, 36);
-    const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.22, color: 0x221e19 });
+    const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.65, color: 0x000000 });
     const shadowFloor = new THREE.Mesh(shadowFloorGeo, shadowFloorMat);
     shadowFloor.rotation.x = -Math.PI / 2;
     shadowFloor.position.y = 0;
@@ -402,7 +440,7 @@ export function InteractiveVehicle3D({
       map: contactTex,
       transparent: true,
       depthWrite: false,
-      opacity: 0.9,
+      opacity: 0.92,
     });
     const contactShadow = new THREE.Mesh(contactGeo, contactMat);
     contactShadow.rotation.x = -Math.PI / 2;
@@ -432,13 +470,13 @@ export function InteractiveVehicle3D({
       roughness: configRef.current.paint.roughness,
       clearcoat: configRef.current.paint.clearcoat,
       clearcoatRoughness: configRef.current.paint.clearcoatRoughness,
-      envMapIntensity: 1.5,
+      envMapIntensity: 1.65,
     });
     const trimMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(configRef.current.trim.color),
       metalness: configRef.current.trim.metalness,
       roughness: configRef.current.trim.roughness,
-      envMapIntensity: 1.7,
+      envMapIntensity: 1.95,
     });
     const mirrorMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(
@@ -448,52 +486,53 @@ export function InteractiveVehicle3D({
       ),
       metalness: configRef.current.mirror.metalness,
       roughness: configRef.current.mirror.roughness,
-      clearcoat: configRef.current.mirror.id === "body" ? 1.0 : 0.2,
-      envMapIntensity: 1.8,
+      clearcoat: configRef.current.mirror.id === "body" ? 1.0 : 0.25,
+      envMapIntensity: 1.95,
     });
     const bumperMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(
-        configRef.current.bumper === "body" ? configRef.current.paint.hex : "#e2e6ec",
+        configRef.current.bumper === "body" ? configRef.current.paint.hex : "#e5e8ee",
       ),
       metalness: configRef.current.bumper === "body" ? configRef.current.paint.metalness : 1.0,
-      roughness: configRef.current.bumper === "body" ? configRef.current.paint.roughness : 0.12,
-      envMapIntensity: 1.9,
+      roughness: configRef.current.bumper === "body" ? configRef.current.paint.roughness : 0.1,
+      envMapIntensity: 2.05,
     });
     const wheelRimMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(configRef.current.wheel.rimColor),
       metalness: configRef.current.wheel.metalness,
       roughness: configRef.current.wheel.roughness,
-      envMapIntensity: 1.85,
+      envMapIntensity: 2.0,
     });
     const wheelSpokeMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(configRef.current.wheel.spokeColor),
       metalness: configRef.current.wheel.metalness,
       roughness: configRef.current.wheel.roughness + 0.04,
-      envMapIntensity: 1.65,
+      envMapIntensity: 1.75,
     });
     const tireMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#18191d"),
-      roughness: 0.9,
+      color: new THREE.Color("#16171b"),
+      roughness: 0.88,
       metalness: 0.04,
-      envMapIntensity: 0.4,
+      envMapIntensity: 0.45,
     });
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#dce3ea"),
+      color: new THREE.Color("#2b333d"),
       transparent: true,
-      opacity: 0.34,
-      roughness: 0.06,
-      metalness: 0.12,
+      opacity: 0.44,
+      roughness: 0.04,
+      metalness: 0.18,
       clearcoat: 1.0,
-      envMapIntensity: 2.1,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 2.35,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
     const headlightMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(configRef.current.headlight.lensColor),
       emissive: new THREE.Color(configRef.current.headlight.emissive),
-      emissiveIntensity: configRef.current.headlight.intensity * 0.45,
-      roughness: 0.12,
-      metalness: 0.2,
+      emissiveIntensity: configRef.current.headlight.intensity * 0.48,
+      roughness: 0.1,
+      metalness: 0.25,
     });
     const tailLightMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color("#8f1c1c"),
@@ -646,7 +685,7 @@ export function InteractiveVehicle3D({
     controls.addEventListener("change", onControlChange);
 
     startTransitionRef.current = (angle) => {
-      const preset = CAMERA_PRESETS[angle];
+      const preset = cameraPresets[angle];
       controls.minDistance = preset.minDist;
       controls.maxDistance = preset.maxDist;
       targetCamPos = _targetPos.set(...preset.pos).clone();
@@ -742,6 +781,19 @@ export function InteractiveVehicle3D({
 
         const carBox = new THREE.Box3().setFromObject(root);
         const carCenter = carBox.getCenter(new THREE.Vector3());
+        const carSize = carBox.getSize(new THREE.Vector3());
+
+        // Fit contact shadow and camera presets tightly to the real GLB bounds
+        contactShadow.scale.set(Math.max(0.8, carSize.z / 4.75), Math.max(0.8, carSize.x / 1.9), 1);
+        cameraPresets = buildPresetsForSize(carSize);
+        const fitPreset = cameraPresets[angleRef.current];
+        camera.position.set(...fitPreset.pos);
+        controls.target.set(...fitPreset.target);
+        controls.minDistance = fitPreset.minDist;
+        controls.maxDistance = fitPreset.maxDist;
+        controls.update();
+        targetCamPos.set(...fitPreset.pos);
+        targetCamLook.set(...fitPreset.target);
 
         root.traverse((obj) => {
           const name = obj.name || "";
@@ -832,10 +884,15 @@ export function InteractiveVehicle3D({
       },
       () => {
         if (!disposed) {
-          setErrorMsg("Unable to load the 3D vehicle chassis.");
+          onLoadErrorRef.current?.();
         }
       },
     );
+
+    const onDoubleClick = () => {
+      startTransitionRef.current?.("three-quarter");
+    };
+    renderer.domElement.addEventListener("dblclick", onDoubleClick);
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -869,6 +926,7 @@ export function InteractiveVehicle3D({
       controls.removeEventListener("start", onControlStart);
       controls.removeEventListener("change", onControlChange);
       controls.dispose();
+      renderer.domElement.removeEventListener("dblclick", onDoubleClick);
       renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
       if (carRoot) disposeObjectTree(carRoot);
@@ -876,6 +934,9 @@ export function InteractiveVehicle3D({
         disposeObjectTree(slot.parent);
         scene.remove(slot.parent);
       }
+      floorPoolGeo.dispose();
+      floorPoolMat.dispose();
+      floorPoolTex.dispose();
       shadowFloorGeo.dispose();
       shadowFloorMat.dispose();
       contactGeo.dispose();
@@ -906,31 +967,24 @@ export function InteractiveVehicle3D({
       <div
         ref={mountRef}
         className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
-        aria-label="Interactive 3D vehicle viewer — drag to orbit, scroll to zoom"
+        aria-label="Interactive 3D vehicle viewer — drag to orbit, scroll to zoom, double-click to reset"
       />
 
-      {!loaded && !errorMsg && (
+      {!loaded && (
         <div
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#f5f2eb]"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#000000]"
           aria-live="polite"
         >
-          <p className="text-[10px] uppercase tracking-[0.3em] text-[#57534e]">
+          <p className="text-[10px] uppercase tracking-[0.3em] text-[#9a9ca4]">
             Preparing 3D Showroom
           </p>
-          <div className="h-px w-44 overflow-hidden bg-[#d6d1c6]">
+          <div className="h-px w-44 overflow-hidden bg-white/15">
             <div
-              className="h-full bg-[#1f1e1c] transition-[width] duration-200"
+              className="h-full bg-[#c6a77a] transition-[width] duration-200"
               style={{ width: `${Math.max(12, loadProgress)}%` }}
             />
           </div>
-          <p className="text-[10px] text-[#78716c] tabular-nums">{loadProgress}%</p>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#f5f2eb] px-6 text-center">
-          <p className="font-serif text-xl text-[#1c1917]">3D Preview Unavailable</p>
-          <p className="max-w-sm text-xs leading-relaxed text-[#57534e]">{errorMsg}</p>
+          <p className="text-[10px] text-[#8b8e96] tabular-nums">{loadProgress}%</p>
         </div>
       )}
     </div>

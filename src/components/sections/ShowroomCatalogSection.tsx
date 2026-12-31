@@ -31,6 +31,7 @@ interface CatalogVehicle {
   readonly targetHref: "#collection" | "#showcase" | "#experience" | "#contact";
   readonly targetLabel: string;
   readonly softenEdges?: boolean;
+  readonly flipX?: boolean;
 }
 
 interface FeaturedVehicle extends CatalogVehicle {
@@ -110,6 +111,7 @@ const POPULAR_VEHICLES: readonly FeaturedVehicle[] = [
 ];
 
 const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
+  // Row 1 — Black | Silver | Burgundy | Charcoal
   {
     id: "col-mustang-fastback",
     name: "Mustang Fastback",
@@ -123,6 +125,7 @@ const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
     targetHref: "#experience",
     targetLabel: "Open Configurator",
     softenEdges: true,
+    flipX: true,
   },
   {
     id: "col-mercedes-300sl",
@@ -135,101 +138,6 @@ const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
       "Tubular spaceframe engineering clothed in one of motoring's most sculptural silhouettes.",
     image: mercedes300slStudio,
     alt: "Silver 1955 Mercedes-Benz 300 SL Gullwing in side profile",
-    targetHref: "#showcase",
-    targetLabel: "View in Gallery",
-  },
-  {
-    id: "col-aston-db5",
-    name: "Aston Martin DB5",
-    maker: "Aston Martin",
-    year: "1964",
-    category: "Grand Tourer",
-    origin: "Newport Pagnell · UK",
-    description:
-      "Coachbuilt British elegance uniting poise, balanced proportion, and quiet authority.",
-    image: db5Studio,
-    alt: "Silver 1964 Aston Martin DB5 in side profile",
-    targetHref: "#showcase",
-    targetLabel: "View in Gallery",
-  },
-  {
-    id: "col-ferrari-lusso",
-    name: "250 GT Lusso",
-    maker: "Ferrari",
-    year: "1963",
-    category: "Berlinetta",
-    origin: "Maranello · Italy",
-    description:
-      "Delicate glasshouse lines over the final road-going evolution of the 250 GT chassis.",
-    image: lussoStudio,
-    alt: "Obsidian black 1963 Ferrari 250 GT Lusso in side profile",
-    targetHref: "#experience",
-    targetLabel: "Open Configurator",
-  },
-  {
-    id: "col-lamborghini-miura",
-    name: "Miura P400 S",
-    maker: "Lamborghini",
-    year: "1969",
-    category: "Mid-Engine",
-    origin: "Sant'Agata · Italy",
-    description:
-      "Low-slung curves that redefined exotic proportions and mid-engine design forever.",
-    image: miuraStudio,
-    alt: "Classic 1969 Lamborghini Miura P400 S in side profile",
-    targetHref: "#showcase",
-    targetLabel: "View in Gallery",
-  },
-  {
-    id: "col-porsche-911rs",
-    name: "911 Carrera RS",
-    maker: "Porsche",
-    year: "1973",
-    category: "Homologation",
-    origin: "Stuttgart · Germany",
-    description: "Lightweight air-cooled clarity anchored by the iconic ducktail silhouette.",
-    image: porscheRsStudio,
-    alt: "Classic 1973 Porsche 911 Carrera RS 2.7 in side profile",
-    targetHref: "#experience",
-    targetLabel: "Open Configurator",
-  },
-  {
-    id: "col-ford-gt40",
-    name: "Ford GT40 Mk II",
-    maker: "Ford",
-    year: "1966",
-    category: "Endurance",
-    origin: "Dearborn / Slough",
-    description:
-      "Purpose-built around a forty-inch roofline to master twenty-four-hour endurance racing.",
-    image: gt40Studio,
-    alt: "Midnight slate 1966 Ford GT40 Mk II in side profile",
-    targetHref: "#showcase",
-    targetLabel: "View in Gallery",
-  },
-  {
-    id: "col-jaguar-etype",
-    name: "Jaguar E-Type",
-    maker: "Jaguar",
-    year: "1961",
-    category: "Series 1 Coupé",
-    origin: "Coventry · UK",
-    description: "Unending bonnet lines and delicate chrome trim crafted for pure visual harmony.",
-    image: etypeStudio,
-    alt: "Classic 1961 Jaguar E-Type Series 1 coupe in side profile",
-    targetHref: "#showcase",
-    targetLabel: "View in Gallery",
-  },
-  {
-    id: "col-chevrolet-corvette",
-    name: "Corvette Sting Ray",
-    maker: "Chevrolet",
-    year: "1963",
-    category: "Split-Window",
-    origin: "Detroit · USA",
-    description: "Sharp perimeter creases and a tapered tail that ushered in a bold American era.",
-    image: corvetteStudio,
-    alt: "Classic 1963 Chevrolet Corvette Sting Ray in side profile",
     targetHref: "#showcase",
     targetLabel: "View in Gallery",
   },
@@ -248,6 +156,64 @@ const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
     targetLabel: "View in Collection",
   },
   {
+    id: "col-maserati-ghibli",
+    name: "Maserati Ghibli",
+    maker: "Maserati",
+    year: "1969",
+    category: "Grand Tourer",
+    origin: "Modena · Italy",
+    description: "Chiseled fastback lines paired with slender glasshouse glazing and wire wheels.",
+    image: ghibliStudio,
+    alt: "Charcoal 1969 Maserati Ghibli 4.7 in side profile",
+    targetHref: "#contact",
+    targetLabel: "Enquire Privately",
+    flipX: true,
+  },
+  // Row 2 — Pearl Ivory | Midnight Blue | Silver-Grey | Burgundy
+  {
+    id: "col-toyota-2000gt",
+    name: "Toyota 2000GT",
+    maker: "Toyota",
+    year: "1967",
+    category: "Fastback Coupé",
+    origin: "Iwata · Japan",
+    description:
+      "Fluid long-hood grand tourer sculpted with restrained precision and poised detail.",
+    image: toyota2000gtStudio,
+    alt: "Pearl-ivory 1967 Toyota 2000GT coupe in side profile",
+    targetHref: "#contact",
+    targetLabel: "Enquire Privately",
+    flipX: true,
+  },
+  {
+    id: "col-ferrari-daytona",
+    name: "365 GTB/4 Daytona",
+    maker: "Ferrari",
+    year: "1971",
+    category: "Grand Tourer",
+    origin: "Maranello · Italy",
+    description:
+      "Wedge-nose poise and clean fastback sweep representing the height of V12 touring.",
+    image: daytonaStudio,
+    alt: "Midnight slate-blue 1971 Ferrari 365 GTB/4 Daytona in side profile",
+    targetHref: "#contact",
+    targetLabel: "Enquire Privately",
+    flipX: true,
+  },
+  {
+    id: "col-jaguar-etype",
+    name: "Jaguar E-Type",
+    maker: "Jaguar",
+    year: "1961",
+    category: "Series 1 Coupé",
+    origin: "Coventry · UK",
+    description: "Unending bonnet lines and delicate chrome trim crafted for pure visual harmony.",
+    image: etypeStudio,
+    alt: "Classic 1961 Jaguar E-Type Series 1 coupe in side profile",
+    targetHref: "#showcase",
+    targetLabel: "View in Gallery",
+  },
+  {
     id: "col-shelby-cobra",
     name: "Shelby Cobra 427",
     maker: "Shelby American",
@@ -259,6 +225,34 @@ const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
     alt: "Deep burgundy 1965 Shelby Cobra 427 S/C in side profile",
     targetHref: "#contact",
     targetLabel: "Enquire Privately",
+  },
+  // Row 3 — Silver | Dark Slate | Steel-Blue | Black
+  {
+    id: "col-chevrolet-corvette",
+    name: "Corvette Sting Ray",
+    maker: "Chevrolet",
+    year: "1963",
+    category: "Split-Window",
+    origin: "Detroit · USA",
+    description: "Sharp perimeter creases and a tapered tail that ushered in a bold American era.",
+    image: corvetteStudio,
+    alt: "Classic 1963 Chevrolet Corvette Sting Ray in side profile",
+    targetHref: "#showcase",
+    targetLabel: "View in Gallery",
+  },
+  {
+    id: "col-ford-gt40",
+    name: "Ford GT40 Mk II",
+    maker: "Ford",
+    year: "1966",
+    category: "Endurance",
+    origin: "Dearborn / Slough",
+    description:
+      "Purpose-built around a forty-inch roofline to master twenty-four-hour endurance racing.",
+    image: gt40Studio,
+    alt: "Midnight slate 1966 Ford GT40 Mk II in side profile",
+    targetHref: "#showcase",
+    targetLabel: "View in Gallery",
   },
   {
     id: "col-bmw-507",
@@ -274,31 +268,32 @@ const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
     targetLabel: "Enquire Privately",
   },
   {
-    id: "col-maserati-ghibli",
-    name: "Maserati Ghibli",
-    maker: "Maserati",
-    year: "1969",
-    category: "Grand Tourer",
-    origin: "Modena · Italy",
-    description: "Chiseled fastback lines paired with slender glasshouse glazing and wire wheels.",
-    image: ghibliStudio,
-    alt: "Charcoal 1969 Maserati Ghibli 4.7 in side profile",
-    targetHref: "#contact",
-    targetLabel: "Enquire Privately",
-  },
-  {
-    id: "col-toyota-2000gt",
-    name: "Toyota 2000GT",
-    maker: "Toyota",
-    year: "1967",
-    category: "Fastback Coupé",
-    origin: "Iwata · Japan",
+    id: "col-ferrari-lusso",
+    name: "250 GT Lusso",
+    maker: "Ferrari",
+    year: "1963",
+    category: "Berlinetta",
+    origin: "Maranello · Italy",
     description:
-      "Fluid long-hood grand tourer sculpted with restrained precision and poised detail.",
-    image: toyota2000gtStudio,
-    alt: "Pearl-ivory 1967 Toyota 2000GT coupe in side profile",
-    targetHref: "#contact",
-    targetLabel: "Enquire Privately",
+      "Delicate glasshouse lines over the final road-going evolution of the 250 GT chassis.",
+    image: lussoStudio,
+    alt: "Obsidian black 1963 Ferrari 250 GT Lusso in side profile",
+    targetHref: "#experience",
+    targetLabel: "Open Configurator",
+  },
+  // Row 4 — Graphite | Crimson Red | Silver | Graphite
+  {
+    id: "col-porsche-911rs",
+    name: "911 Carrera RS",
+    maker: "Porsche",
+    year: "1973",
+    category: "Homologation",
+    origin: "Stuttgart · Germany",
+    description: "Lightweight air-cooled clarity anchored by the iconic ducktail silhouette.",
+    image: porscheRsStudio,
+    alt: "Classic 1973 Porsche 911 Carrera RS 2.7 in side profile",
+    targetHref: "#experience",
+    targetLabel: "Open Configurator",
   },
   {
     id: "col-alfa-33",
@@ -315,18 +310,32 @@ const COLLECTION_VEHICLES: readonly CatalogVehicle[] = [
     targetLabel: "Enquire Privately",
   },
   {
-    id: "col-ferrari-daytona",
-    name: "365 GTB/4 Daytona",
-    maker: "Ferrari",
-    year: "1971",
+    id: "col-aston-db5",
+    name: "Aston Martin DB5",
+    maker: "Aston Martin",
+    year: "1964",
     category: "Grand Tourer",
-    origin: "Maranello · Italy",
+    origin: "Newport Pagnell · UK",
     description:
-      "Wedge-nose poise and clean fastback sweep representing the height of V12 touring.",
-    image: daytonaStudio,
-    alt: "Midnight slate-blue 1971 Ferrari 365 GTB/4 Daytona in side profile",
-    targetHref: "#contact",
-    targetLabel: "Enquire Privately",
+      "Coachbuilt British elegance uniting poise, balanced proportion, and quiet authority.",
+    image: db5Studio,
+    alt: "Silver 1964 Aston Martin DB5 in side profile",
+    targetHref: "#showcase",
+    targetLabel: "View in Gallery",
+  },
+  {
+    id: "col-lamborghini-miura",
+    name: "Miura P400 S",
+    maker: "Lamborghini",
+    year: "1969",
+    category: "Mid-Engine",
+    origin: "Sant'Agata · Italy",
+    description:
+      "Low-slung curves that redefined exotic proportions and mid-engine design forever.",
+    image: miuraStudio,
+    alt: "Classic 1969 Lamborghini Miura P400 S in side profile",
+    targetHref: "#showcase",
+    targetLabel: "View in Gallery",
   },
 ];
 
@@ -370,17 +379,17 @@ const COLLECTION_CARD_ACCENTS: Record<string, CollectionAccent> = {
 const COLLECTION_PROFILE_VERTICAL_MASK = {
   mixBlendMode: "lighten",
   WebkitMaskImage:
-    "linear-gradient(to bottom, transparent 0%, #000 9%, #000 73%, rgba(0,0,0,0.35) 78%, transparent 83%)",
+    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, rgba(0,0,0,0.22) 74.5%, transparent 76.2%)",
   maskImage:
-    "linear-gradient(to bottom, transparent 0%, #000 9%, #000 73%, rgba(0,0,0,0.35) 78%, transparent 83%)",
+    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, rgba(0,0,0,0.22) 74.5%, transparent 76.2%)",
 } as const;
 
 const COLLECTION_STUDIO_VERTICAL_MASK = {
   mixBlendMode: "lighten",
   WebkitMaskImage:
-    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 71%, rgba(0,0,0,0.35) 76%, transparent 81%)",
+    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 68%, rgba(0,0,0,0.22) 73%, transparent 76%)",
   maskImage:
-    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 71%, rgba(0,0,0,0.35) 76%, transparent 81%)",
+    "linear-gradient(to bottom, transparent 0%, #000 10%, #000 68%, rgba(0,0,0,0.22) 73%, transparent 76%)",
 } as const;
 
 const COLLECTION_PROFILE_HORIZONTAL_MASK = {
@@ -390,21 +399,21 @@ const COLLECTION_PROFILE_HORIZONTAL_MASK = {
 
 const COLLECTION_STUDIO_RADIAL_MASK = {
   WebkitMaskImage:
-    "radial-gradient(ellipse 84% 92% at 50% 44%, #000 52%, rgba(0,0,0,0.32) 78%, transparent 95%)",
+    "radial-gradient(ellipse 84% 92% at 50% 42%, #000 52%, rgba(0,0,0,0.28) 76%, transparent 94%)",
   maskImage:
-    "radial-gradient(ellipse 84% 92% at 50% 44%, #000 52%, rgba(0,0,0,0.32) 78%, transparent 95%)",
+    "radial-gradient(ellipse 84% 92% at 50% 42%, #000 52%, rgba(0,0,0,0.28) 76%, transparent 94%)",
 } as const;
 
 const UNIFORM_COLLECTION_SHADOW_POOL = {
   background:
-    "radial-gradient(ellipse 46% 52% at 50% 50%, rgba(204, 214, 228, 0.16) 0%, rgba(138, 148, 166, 0.075) 42%, rgba(62, 68, 78, 0.025) 70%, transparent 100%)",
-  filter: "blur(5px)",
+    "radial-gradient(ellipse 46% 52% at 50% 50%, rgba(204, 214, 228, 0.14) 0%, rgba(138, 148, 166, 0.06) 44%, rgba(62, 68, 78, 0.02) 72%, transparent 100%)",
+  filter: "blur(6px)",
 } as const;
 
 const UNIFORM_COLLECTION_CONTACT_SHADOW = {
   background:
-    "radial-gradient(ellipse 48% 50% at 50% 50%, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.44) 50%, transparent 100%)",
-  filter: "blur(2px)",
+    "radial-gradient(ellipse 48% 50% at 50% 50%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.48) 54%, transparent 100%)",
+  filter: "blur(2.5px)",
 } as const;
 
 export function ShowroomCatalogSection() {
@@ -663,13 +672,13 @@ export function ShowroomCatalogSection() {
                       {/* Shared diffused studio floor pool beneath every vehicle */}
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-[3%] bottom-[14%] z-0 h-[22%]"
+                        className="pointer-events-none absolute inset-x-[6%] bottom-[17%] z-0 h-[18%]"
                         style={UNIFORM_COLLECTION_SHADOW_POOL}
                       />
 
                       {/* Vehicle image blended cleanly with raw-photo floor erased */}
                       <div
-                        className="relative z-[1] h-full w-full"
+                        className={`relative z-[1] h-full w-full ${vehicle.flipX ? "-scale-x-100" : ""}`}
                         style={
                           vehicle.softenEdges
                             ? COLLECTION_STUDIO_VERTICAL_MASK
@@ -691,10 +700,10 @@ export function ShowroomCatalogSection() {
                         />
                       </div>
 
-                      {/* Shared soft contact shadow grounding every vehicle's tires */}
+                      {/* Shared soft contact shadow grounding every vehicle's tires identically */}
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-[12%] bottom-[25%] z-[2] h-[6%]"
+                        className="pointer-events-none absolute inset-x-[14%] bottom-[24.5%] z-[2] h-[5%]"
                         style={UNIFORM_COLLECTION_CONTACT_SHADOW}
                       />
                     </Link>

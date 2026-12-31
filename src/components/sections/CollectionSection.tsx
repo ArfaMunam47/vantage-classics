@@ -102,7 +102,7 @@ export function CollectionSection() {
     <section
       id="collection"
       aria-labelledby="collection-title"
-      className="scroll-mt-16 border-y border-border/70 bg-background py-24 md:py-32"
+      className="scroll-mt-16 border-y border-border/70 bg-background py-16 sm:py-24 md:py-32"
     >
       <RevealOnScroll className="mx-auto max-w-[1440px] px-6 md:px-12">
         <div className="flex flex-wrap items-end justify-between gap-8">
@@ -185,7 +185,8 @@ export function CollectionSection() {
                   <div className="flex items-start justify-between gap-5">
                     <div>
                       <p className="text-[9px] uppercase tracking-[0.28em] text-muted-foreground">
-                        {vehicle.maker} <span className="mx-1.5 text-silver/70">/</span> {vehicle.year}
+                        {vehicle.maker} <span className="mx-1.5 text-silver/70">/</span>{" "}
+                        {vehicle.year}
                       </p>
                       <h3 className="mt-2 text-2xl font-light uppercase text-foreground md:text-3xl">
                         {vehicle.name}

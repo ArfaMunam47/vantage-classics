@@ -1,14 +1,16 @@
 import {
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Check,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
+  Maximize2,
   RotateCcw,
   Rotate3d,
+  X,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   BUMPER_OPTIONS,
@@ -19,7 +21,6 @@ import {
   MIRROR_FINISH_OPTIONS,
   TRIM_FINISH_OPTIONS,
   WHEEL_OPTIONS,
-  getAdjacentVehicles,
   type VehicleRecord,
 } from "@/lib/vehicleCatalog";
 import type { CameraAngleId, Vehicle3DConfig } from "./InteractiveVehicle3D";
@@ -27,16 +28,26 @@ import { InteriorSwatchPreview, VehicleWheelPreview } from "./VehicleWheelPrevie
 
 const InteractiveVehicle3D = lazy(() => import("./InteractiveVehicle3D"));
 
-type StudioTab = "exterior" | "wheels" | "details" | "interior" | "dossier";
-type DossierKey = "history" | "engineering" | "performance" | "provenance" | "highlights";
+type DetailTab =
+  | "exterior"
+  | "wheels"
+  | "details"
+  | "interior"
+  | "overview"
+  | "specifications"
+  | "heritage"
+  | "engineering"
+  | "gallery";
 
-const STUDIO_TABS: readonly { readonly id: StudioTab; readonly label: string }[] = [
-  { id: "exterior", label: "Exterior" },
-  { id: "wheels", label: "Wheels" },
-  { id: "details", label: "Details" },
-  { id: "interior", label: "Interior" },
-  { id: "dossier", label: "Dossier" },
-];
+interface DarkViewOption {
+  readonly id: string;
+  readonly label: string;
+  readonly image: string;
+  readonly alt: string;
+  readonly objectPosition: string;
+  readonly scale: number;
+  readonly darkMode: boolean;
+}
 
 const CAMERA_ANGLES: readonly { readonly id: CameraAngleId; readonly label: string }[] = [
   { id: "three-quarter", label: "Three-Quarter" },
@@ -46,26 +57,44 @@ const CAMERA_ANGLES: readonly { readonly id: CameraAngleId; readonly label: stri
   { id: "interior", label: "Interior" },
 ];
 
-const IVORY_SEAMLESS_MASK = {
-  WebkitMaskImage:
-    "radial-gradient(ellipse 96% 94% at 50% 52%, #000 72%, rgba(0,0,0,0.55) 89%, transparent 100%)",
+const PURE_BLACK_CAR_MASK = {
+  mixBlendMode: "lighten" as const,
   maskImage:
-    "radial-gradient(ellipse 96% 94% at 50% 52%, #000 72%, rgba(0,0,0,0.55) 89%, transparent 100%)",
+    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 76%, transparent 82%)",
+  maskComposite: "intersect" as const,
+  WebkitMaskImage:
+    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 76%, transparent 82%)",
+  WebkitMaskComposite: "source-in" as const,
 } as const;
 
-const IVORY_CROP_TOP_MASK = {
-  WebkitMaskImage:
-    "linear-gradient(to bottom, transparent 0%, transparent 9%, #000 18%, #000 90%, transparent 100%)",
-  maskImage:
-    "linear-gradient(to bottom, transparent 0%, transparent 9%, #000 18%, #000 90%, transparent 100%)",
-} as const;
-
-const OBSIDIAN_BLEND_MASK = {
+const PURE_BLACK_DETAIL_MASK = {
   mixBlendMode: "lighten" as const,
   WebkitMaskImage:
-    "linear-gradient(to bottom, transparent 0%, #000 8%, #000 74%, rgba(0,0,0,0.4) 80%, transparent 86%)",
+    "radial-gradient(ellipse 92% 88% at 50% 50%, #000 68%, rgba(0,0,0,0.4) 88%, transparent 100%)",
   maskImage:
-    "linear-gradient(to bottom, transparent 0%, #000 8%, #000 74%, rgba(0,0,0,0.4) 80%, transparent 86%)",
+    "radial-gradient(ellipse 92% 88% at 50% 50%, #000 68%, rgba(0,0,0,0.4) 88%, transparent 100%)",
+} as const;
+
+const UNIFORM_FLOOR_POOL = {
+  top: "76%",
+  left: "50%",
+  width: "82%",
+  height: "14%",
+  transform: "translate(-50%, -36%)",
+  filter: "blur(12px)",
+  background:
+    "radial-gradient(ellipse 48% 46% at 50% 50%, rgba(190, 200, 218, 0.11) 0%, rgba(128, 138, 156, 0.04) 48%, rgba(0, 0, 0, 0) 78%)",
+} as const;
+
+const UNIFORM_CONTACT_SHADOW = {
+  top: "75.2%",
+  left: "50%",
+  width: "64%",
+  height: "3.4%",
+  transform: "translate(-50%, -50%)",
+  filter: "blur(4px)",
+  background:
+    "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0) 100%)",
 } as const;
 
 function supportsWebGL(): boolean {
@@ -80,10 +109,13 @@ function supportsWebGL(): boolean {
   }
 }
 
+function padTwo(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
 export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<StudioTab>("exterior");
   const [paintId, setPaintId] = useState(vehicle.defaultPaintId);
   const [wheelId, setWheelId] = useState(vehicle.defaultWheelId);
   const [trimId, setTrimId] = useState(TRIM_FINISH_OPTIONS[0]!.id);
@@ -97,19 +129,23 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
   const [resetSignal, setResetSignal] = useState(0);
   const [isCustomOrbit, setIsCustomOrbit] = useState(false);
 
-  const [activeStudyId, setActiveStudyId] = useState(vehicle.studies[0]?.id ?? "profile");
-  const [openDossier, setOpenDossier] = useState<DossierKey | null>("history");
+  const isLive3DVehicle = vehicle.stageMode === "3d" && !!vehicle.modelUrl;
+  const [activeTab, setActiveTab] = useState<DetailTab>(isLive3DVehicle ? "exterior" : "overview");
+  const [activeViewId, setActiveViewId] = useState("profile");
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [hasWebGL, setHasWebGL] = useState(true);
+  const [webGLFailed, setWebGLFailed] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setIsClient(true);
     setHasWebGL(supportsWebGL());
   }, []);
 
-  // Reset per-vehicle state when switching between collection cars
   useEffect(() => {
+    const is3D = vehicle.stageMode === "3d" && !!vehicle.modelUrl;
     setPaintId(vehicle.defaultPaintId);
     setWheelId(vehicle.defaultWheelId);
     setTrimId(TRIM_FINISH_OPTIONS[0]!.id);
@@ -121,10 +157,25 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
     setCameraAngle("three-quarter");
     setResetSignal((n) => n + 1);
     setIsCustomOrbit(false);
-    setActiveStudyId(vehicle.studies[0]?.id ?? "profile");
-    setOpenDossier("history");
-    setActiveTab("exterior");
-  }, [vehicle.id, vehicle.defaultPaintId, vehicle.defaultWheelId, vehicle.studies]);
+    setActiveTab(is3D ? "exterior" : "overview");
+    setActiveViewId("profile");
+    setLightboxIndex(null);
+    setWebGLFailed(false);
+    setFailedImages({});
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }, [
+    vehicle.id,
+    vehicle.defaultPaintId,
+    vehicle.defaultWheelId,
+    vehicle.stageMode,
+    vehicle.modelUrl,
+  ]);
+
+  const markImageFailed = useCallback((key: string) => {
+    setFailedImages((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+  }, []);
 
   const paint = useMemo(
     () => EXTERIOR_FINISHES.find((p) => p.id === paintId) ?? EXTERIOR_FINISHES[0]!,
@@ -164,22 +215,100 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
     [paint, wheel, trim, mirror, bumper.id, headlight, leather, interiorTrim],
   );
 
-  const activeStudy = useMemo(
-    () => vehicle.studies.find((s) => s.id === activeStudyId) ?? vehicle.studies[0],
-    [vehicle.studies, activeStudyId],
+  const showLive3D = isLive3DVehicle && !webGLFailed;
+
+  // Cohesive pure-black views exclusively for the selected vehicle
+  const viewOptions: readonly DarkViewOption[] = useMemo(
+    () => [
+      {
+        id: "profile",
+        label: "Side Profile",
+        image: vehicle.profileImage,
+        alt: vehicle.profileAlt,
+        objectPosition: "50% 52%",
+        scale: 1,
+        darkMode: true,
+      },
+      {
+        id: "front-detail",
+        label: "Front Detail",
+        image: vehicle.profileImage,
+        alt: `${vehicle.year} ${vehicle.maker} ${vehicle.displayModel} front detail study`,
+        objectPosition: "22% 56%",
+        scale: 1.72,
+        darkMode: true,
+      },
+      {
+        id: "wheel-detail",
+        label: "Wheel Detail",
+        image: vehicle.profileImage,
+        alt: `${vehicle.year} ${vehicle.maker} ${vehicle.displayModel} wheel detail study`,
+        objectPosition: "50% 66%",
+        scale: 1.92,
+        darkMode: true,
+      },
+      {
+        id: "rear-detail",
+        label: "Rear & Cabin",
+        image: vehicle.profileImage,
+        alt: `${vehicle.year} ${vehicle.maker} ${vehicle.displayModel} rear and cabin detail study`,
+        objectPosition: "78% 50%",
+        scale: 1.66,
+        darkMode: true,
+      },
+    ],
+    [vehicle.profileImage, vehicle.profileAlt, vehicle.year, vehicle.maker, vehicle.displayModel],
   );
 
-  const isLightStage =
-    vehicle.stageMode === "3d" ||
-    (vehicle.stageMode === "ivory-studio" && (activeStudy?.isIvory ?? true));
-  const stageBg =
-    vehicle.stageMode === "3d"
-      ? "#f5f2eb"
-      : isLightStage
-        ? (vehicle.ivoryBgHex ?? "#f7f3ea")
-        : "#020203";
+  const activeView = useMemo(
+    () => viewOptions.find((v) => v.id === activeViewId) ?? viewOptions[0]!,
+    [viewOptions, activeViewId],
+  );
 
-  const { prev, next, index, total } = useMemo(() => getAdjacentVehicles(vehicle.id), [vehicle.id]);
+  const optionTabs: readonly { readonly id: DetailTab; readonly label: string }[] = useMemo(
+    () =>
+      showLive3D
+        ? [
+            { id: "exterior", label: "Exterior" },
+            { id: "wheels", label: "Wheels" },
+            { id: "details", label: "Details" },
+            { id: "interior", label: "Interior" },
+            { id: "specifications", label: "Specifications" },
+            { id: "heritage", label: "Heritage" },
+            { id: "engineering", label: "Engineering" },
+          ]
+        : [
+            { id: "overview", label: "Overview" },
+            { id: "specifications", label: "Specifications" },
+            { id: "heritage", label: "Heritage" },
+            { id: "engineering", label: "Engineering" },
+            { id: "gallery", label: "Gallery" },
+          ],
+    [showLive3D],
+  );
+
+  // Lightbox keyboard navigation
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightboxIndex(null);
+      } else if (event.key === "ArrowRight") {
+        setLightboxIndex((curr) => (curr === null ? null : (curr + 1) % viewOptions.length));
+      } else if (event.key === "ArrowLeft") {
+        setLightboxIndex((curr) =>
+          curr === null ? null : (curr - 1 + viewOptions.length) % viewOptions.length,
+        );
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightboxIndex, viewOptions.length]);
 
   const handleBackToCollection = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -194,21 +323,29 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
 
   const handleCopySpec = async () => {
     const lines = [
-      `VANTAGE CLASSICS — SPECIFICATION BRIEF`,
+      "VANTAGE CLASSICS — SPECIFICATION BRIEF",
       `Vehicle: ${vehicle.year} ${vehicle.maker} ${vehicle.displayModel}`,
       `Category: ${vehicle.category} · ${vehicle.origin}`,
-      `Exterior Finish: ${paint.name} (${paint.finishType})`,
-      `Wheels: ${wheel.name} (${wheel.finishLabel})`,
-      `Trim: ${trim.label} · Mirrors: ${mirror.label} · Bumpers: ${bumper.label}`,
-      `Headlights: ${headlight.label}`,
-      `Interior: ${leather.name} with ${interiorTrim.name}`,
+      `Engine: ${vehicle.specs.engine}`,
+      ...(vehicle.specs.power ? [`Output: ${vehicle.specs.power}`] : []),
+      ...(vehicle.specs.transmission ? [`Transmission: ${vehicle.specs.transmission}`] : []),
+      ...(vehicle.specs.layout ? [`Layout: ${vehicle.specs.layout}`] : []),
+      ...(showLive3D
+        ? [
+            `Exterior Finish: ${paint.name} (${paint.finishType})`,
+            `Wheels: ${wheel.name} (${wheel.finishLabel})`,
+            `Trim: ${trim.label} · Mirrors: ${mirror.label} · Bumpers: ${bumper.label}`,
+            `Headlights: ${headlight.label}`,
+            `Interior: ${leather.name} with ${interiorTrim.name}`,
+          ]
+        : []),
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard API unavailable in restricted contexts
+      // Clipboard API unavailable
     }
   };
 
@@ -219,51 +356,69 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
   };
 
   const handleResetView = () => {
-    if (vehicle.stageMode === "3d") {
+    if (showLive3D) {
       setCameraAngle("three-quarter");
       setIsCustomOrbit(false);
       setResetSignal((n) => n + 1);
-    } else if (vehicle.studies[0]) {
-      setActiveStudyId(vehicle.studies[0].id);
+    } else {
+      setActiveViewId("profile");
     }
   };
 
-  const metadataLine = [vehicle.year, vehicle.category, vehicle.specs.engine]
-    .filter(Boolean)
-    .join(" · ");
+  const specRows: readonly {
+    readonly label: string;
+    readonly value: string;
+    readonly numeric?: boolean;
+  }[] = useMemo(
+    () => [
+      { label: "Manufacturer", value: vehicle.maker },
+      { label: "Model", value: vehicle.displayModel },
+      { label: "Production Year", value: vehicle.year, numeric: true },
+      { label: "Body Style", value: vehicle.category },
+      { label: "Origin", value: vehicle.origin },
+      { label: "Engine", value: vehicle.specs.engine },
+      ...(vehicle.specs.power
+        ? [{ label: "Output", value: vehicle.specs.power, numeric: true }]
+        : []),
+      ...(vehicle.specs.transmission
+        ? [{ label: "Transmission", value: vehicle.specs.transmission }]
+        : []),
+      ...(vehicle.specs.layout
+        ? [{ label: "Drivetrain / Layout", value: vehicle.specs.layout }]
+        : []),
+      ...(vehicle.specs.topSpeed
+        ? [{ label: "Top Speed", value: vehicle.specs.topSpeed, numeric: true }]
+        : []),
+      ...(vehicle.specs.production
+        ? [{ label: "Production", value: vehicle.specs.production, numeric: true }]
+        : []),
+    ],
+    [vehicle],
+  );
+
+  const metaItems = [
+    vehicle.year,
+    vehicle.category,
+    vehicle.specs.engine,
+    vehicle.specs.power,
+    vehicle.origin,
+  ].filter(Boolean) as string[];
+
+  const heroKey = `${vehicle.id}-${activeView.id}`;
+  const activeLightboxItem = lightboxIndex !== null ? viewOptions[lightboxIndex] : undefined;
 
   return (
-    <div className="min-h-screen w-full bg-[#0a0b0e] text-[#f5f3ee] lg:grid lg:h-screen lg:grid-cols-[minmax(0,1fr)_430px] lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_470px]">
-      {/* LEFT SIDE — LUXURY VEHICLE SHOWROOM */}
-      <section
-        aria-label={`${vehicle.year} ${vehicle.maker} ${vehicle.name} showroom`}
-        className="relative flex min-h-[58vh] flex-col justify-between overflow-hidden transition-colors duration-300 lg:h-full lg:min-h-0"
-        style={{ backgroundColor: stageBg }}
-      >
-        {/* Subtle studio atmosphere gradient (bright cyclorama vs deep obsidian) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: isLightStage
-              ? "radial-gradient(ellipse 75% 58% at 50% 42%, rgba(255,255,255,0.52) 0%, rgba(245,242,235,0) 68%), linear-gradient(180deg, rgba(255,255,255,0.22) 0%, transparent 45%, rgba(214,207,194,0.24) 100%)"
-              : "radial-gradient(ellipse 72% 48% at 50% 58%, rgba(200,208,220,0.09) 0%, rgba(0,0,0,0) 70%)",
-          }}
-        />
-
-        {/* Minimal Showroom Top Bar (does NOT replace main site navigation) */}
-        <header className="relative z-20 flex items-center justify-between gap-4 px-5 py-5 sm:px-8 sm:py-6">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#000000] text-[#f5f3ee]">
+      {/* MINIMAL PURE-BLACK TOP BAR */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#000000]/95">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-6 md:px-12">
           <button
             type="button"
             onClick={handleBackToCollection}
-            className={`group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.26em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 ${
-              isLightStage
-                ? "text-[#1f1e1c]/80 hover:text-[#111110] focus-visible:ring-[#1f1e1c]"
-                : "text-[#f5f3ee]/80 hover:text-white focus-visible:ring-[#c6a77a]"
-            }`}
+            className="group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.26em] text-[#c9cbd1] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a]"
           >
             <ArrowLeft
-              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+              className="h-3.5 w-3.5 text-[#c6a77a] transition-transform duration-200 group-hover:-translate-x-0.5"
               aria-hidden="true"
             />
             <span>Back to Collection</span>
@@ -271,280 +426,219 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
 
           <Link
             to="/"
-            className={`hidden whitespace-nowrap font-sans text-[10px] font-medium uppercase tracking-[0.34em] transition-opacity hover:opacity-100 sm:inline-block ${
-              isLightStage ? "text-[#1f1e1c]/65 opacity-85" : "text-[#f5f3ee]/65 opacity-85"
-            }`}
+            className="hidden whitespace-nowrap text-[10.5px] font-medium uppercase tracking-[0.38em] text-[#f5f3ee]/85 transition-colors hover:text-[#c6a77a] sm:inline-block"
           >
             Vantage Classics
           </Link>
 
-          <span
-            className={`shrink-0 whitespace-nowrap text-[9.5px] uppercase tracking-[0.24em] ${
-              isLightStage ? "text-[#57534e]" : "text-[#a1a1aa]"
-            }`}
-          >
-            {vehicle.stageMode === "3d" ? "360° 3D Studio" : "Studio Archive"}
+          <span className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-[0.26em] text-[#8b8e96] tabular-nums">
+            {showLive3D ? "Interactive 3D" : `${vehicle.year} · ${vehicle.category}`}
           </span>
-        </header>
+        </div>
+      </header>
 
-        {/* Subtle editorial maker/model caption inside ivory studio top area for spacious luxury framing */}
-        {vehicle.stageMode !== "3d" && (
-          <div className="pointer-events-none relative z-10 hidden px-8 pt-1 text-center lg:block">
-            <p
-              className={`text-[9.5px] uppercase tracking-[0.36em] ${
-                isLightStage ? "text-[#6b655c]" : "text-[#a8a29e]"
-              }`}
-            >
-              {vehicle.maker} <span className="mx-2 opacity-40">·</span> {vehicle.year}
+      <main className="mx-auto max-w-[1440px] px-6 md:px-12">
+        {/* PURE-BLACK SINGLE-VEHICLE HERO — Echoing the exact elegance of Studio Archive */}
+        <section
+          aria-label={`${vehicle.year} ${vehicle.maker} ${vehicle.displayModel}`}
+          className="flex flex-col pt-10 pb-8 md:pt-12"
+        >
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.34em] text-[#8b8e96]">
+              {showLive3D ? "Interactive 3D Studio" : "Studio Dossier"}
             </p>
-            <p
-              className={`mt-1 font-serif text-[clamp(1.65rem,2.4vw,2.35rem)] font-normal leading-none tracking-[0.02em] ${
-                isLightStage ? "text-[#1e1d1a]/88" : "text-[#f5f3ee]/90"
-              }`}
-            >
-              {vehicle.displayModel}
+            <h1 className="mt-3 font-sans text-[clamp(2.25rem,4.8vw,4rem)] font-light uppercase leading-[1.05] tracking-[0.02em] text-[#f5f3ee]">
+              <span className="text-[#f5f3ee]/85">{vehicle.maker}</span>{" "}
+              <span className="font-serif font-normal italic normal-case text-[#c7cbd3]">
+                {vehicle.displayModel}
+              </span>
+            </h1>
+            <p className="mt-3 text-[10.5px] uppercase tracking-[0.26em] text-[#8b8e96] tabular-nums">
+              {metaItems.map((item, idx) => (
+                <span key={item}>
+                  {idx > 0 && <span className="mx-2 text-white/25">·</span>}
+                  {item}
+                </span>
+              ))}
             </p>
           </div>
-        )}
 
-        {/* HERO VEHICLE VIEWPORT */}
-        <div className="relative z-10 flex flex-1 items-center justify-center px-3 py-4 sm:px-6 lg:px-10">
-          {vehicle.stageMode === "3d" && vehicle.modelUrl ? (
-            <div className="absolute inset-0">
-              {isClient && hasWebGL ? (
-                <Suspense
-                  fallback={
-                    <div className="flex h-full w-full items-center justify-center bg-[#f5f2eb]">
-                      <p className="text-[10px] uppercase tracking-[0.3em] text-[#57534e]">
-                        Initializing 3D Showroom
+          {/* CENTERED VEHICLE VIEWPORT ON PURE #000000 */}
+          <div className="relative mt-6 flex min-h-[290px] w-full items-center justify-center sm:min-h-[390px] lg:min-h-[470px]">
+            {showLive3D && vehicle.modelUrl ? (
+              <div className="relative h-[340px] w-full sm:h-[430px] lg:h-[480px]">
+                {isClient && hasWebGL ? (
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center bg-[#000000]">
+                        <p className="text-[10px] uppercase tracking-[0.32em] text-[#8b8e96]">
+                          Initializing 3D Studio
+                        </p>
+                      </div>
+                    }
+                  >
+                    <InteractiveVehicle3D
+                      modelUrl={vehicle.modelUrl}
+                      config={config3D}
+                      cameraAngle={cameraAngle}
+                      resetSignal={resetSignal}
+                      onUserInteract={() => setIsCustomOrbit(true)}
+                      onLoadError={() => setWebGLFailed(true)}
+                    />
+                  </Suspense>
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center">
+                    <div
+                      className="relative aspect-[1376/768] w-full max-w-[980px]"
+                      style={PURE_BLACK_CAR_MASK}
+                    >
+                      <img
+                        src={vehicle.profileImage}
+                        alt={vehicle.profileAlt}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="relative mx-auto aspect-[1376/768] w-full max-w-[1040px] select-none bg-transparent">
+                {/* Uniform diffused silver studio pool underneath the vehicle */}
+                {activeView.scale <= 1.1 && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-0 rounded-full"
+                      style={UNIFORM_FLOOR_POOL}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-[1] rounded-full"
+                      style={UNIFORM_CONTACT_SHADOW}
+                    />
+                  </>
+                )}
+
+                <div
+                  className="relative z-10 h-full w-full overflow-hidden bg-transparent"
+                  style={activeView.scale <= 1.1 ? PURE_BLACK_CAR_MASK : PURE_BLACK_DETAIL_MASK}
+                >
+                  {failedImages[heroKey] ? (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <p className="font-serif text-3xl text-[#f5f3ee]/70">
+                        {vehicle.displayModel}
                       </p>
                     </div>
-                  }
-                >
-                  <InteractiveVehicle3D
-                    modelUrl={vehicle.modelUrl}
-                    config={config3D}
-                    cameraAngle={cameraAngle}
-                    resetSignal={resetSignal}
-                    onUserInteract={() => setIsCustomOrbit(true)}
-                  />
-                </Suspense>
-              ) : (
-                <div className="flex h-full w-full items-center justify-center p-8">
-                  <img
-                    src={vehicle.heroImage}
-                    alt={vehicle.heroAlt}
-                    referrerPolicy="no-referrer"
-                    className="max-h-full max-w-full object-contain"
-                  />
+                  ) : (
+                    <img
+                      key={heroKey}
+                      src={activeView.image}
+                      alt={activeView.alt}
+                      onError={() => markImageFailed(heroKey)}
+                      className="h-full w-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                      style={{
+                        objectPosition: activeView.objectPosition,
+                        transform: `scale(${activeView.scale})`,
+                        transformOrigin: activeView.objectPosition,
+                      }}
+                    />
+                  )}
                 </div>
-              )}
-            </div>
-          ) : activeStudy ? (
-            <div className="relative flex h-full w-full max-w-[1080px] items-center justify-center">
-              {/* Soft elliptical studio floor grounding on obsidian stage */}
-              {!isLightStage && (
-                <>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-[6%] bottom-[13%] h-[22%]"
-                    style={{
-                      background:
-                        "radial-gradient(ellipse 50% 52% at 50% 50%, rgba(204,214,228,0.16) 0%, rgba(128,138,154,0.06) 46%, transparent 100%)",
-                      filter: "blur(8px)",
-                    }}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-[14%] bottom-[21%] h-[5%]"
-                    style={{
-                      background:
-                        "radial-gradient(ellipse 48% 50% at 50% 50%, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.4) 55%, transparent 100%)",
-                      filter: "blur(3px)",
-                    }}
-                  />
-                </>
-              )}
-
-              <div
-                className="relative aspect-[16/9] w-full max-h-[62vh] overflow-hidden"
-                style={
-                  activeStudy.isIvory
-                    ? activeStudy.cropTopSoftbox
-                      ? IVORY_CROP_TOP_MASK
-                      : IVORY_SEAMLESS_MASK
-                    : OBSIDIAN_BLEND_MASK
-                }
-              >
-                <img
-                  key={`${vehicle.id}-${activeStudy.id}`}
-                  src={activeStudy.image}
-                  alt={activeStudy.alt}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-                  style={{
-                    objectPosition: activeStudy.objectPosition ?? "50% 55%",
-                    transform: `scale(${activeStudy.scale ?? 1})`,
-                    transformOrigin: activeStudy.objectPosition ?? "50% 55%",
-                  }}
-                />
               </div>
-            </div>
-          ) : null}
-        </div>
+            )}
+          </div>
 
-        {/* MINIMAL BOTTOM VIEWING BAR */}
-        <div
-          className={`relative z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t px-5 py-4 sm:px-8 ${
-            isLightStage
-              ? "border-[#1f1e1c]/10 text-[#1f1e1c]"
-              : "border-white/[0.08] text-[#f5f3ee]"
-          }`}
-        >
-          {/* Mode / Explore Indicator */}
-          <div className="flex items-center gap-2 text-[9.5px] uppercase tracking-[0.26em]">
-            {vehicle.stageMode === "3d" ? (
-              <>
-                <Rotate3d className="h-3.5 w-3.5 text-[#7a6342]" aria-hidden="true" />
-                <span className="text-[#44403c]">
-                  {isCustomOrbit ? "Manual Orbit" : "360° Explore"}
+          {/* CLEAN VIEW / ANGLE BAR BELOW THE VEHICLE */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.1] pt-5">
+            <nav
+              aria-label={showLive3D ? "Camera angles" : "Vehicle views"}
+              className="flex flex-wrap items-center gap-x-6 gap-y-2"
+            >
+              {showLive3D
+                ? CAMERA_ANGLES.map((angle) => {
+                    const active = cameraAngle === angle.id && !isCustomOrbit;
+                    return (
+                      <button
+                        key={angle.id}
+                        type="button"
+                        onClick={() => handleSelectCameraAngle(angle.id)}
+                        className={`relative cursor-pointer whitespace-nowrap pb-1.5 text-[10px] uppercase tracking-[0.24em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
+                          active ? "text-white" : "text-[#8b8e96] hover:text-[#d1d3d9]"
+                        }`}
+                      >
+                        {angle.label}
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 bottom-0 h-px bg-[#c6a77a]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })
+                : viewOptions.map((view) => {
+                    const active = activeView.id === view.id;
+                    return (
+                      <button
+                        key={view.id}
+                        type="button"
+                        onClick={() => setActiveViewId(view.id)}
+                        className={`relative cursor-pointer whitespace-nowrap pb-1.5 text-[10px] uppercase tracking-[0.24em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
+                          active ? "text-white" : "text-[#8b8e96] hover:text-[#d1d3d9]"
+                        }`}
+                      >
+                        {view.label}
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 bottom-0 h-px bg-[#c6a77a]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+            </nav>
+
+            <div className="flex items-center gap-5">
+              {showLive3D && (
+                <span className="hidden items-center gap-1.5 text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96] sm:inline-flex">
+                  <Rotate3d className="h-3.5 w-3.5 text-[#c6a77a]" aria-hidden="true" />
+                  {isCustomOrbit ? "Manual Orbit" : "Drag to Orbit"}
                 </span>
-              </>
-            ) : (
-              <span className={isLightStage ? "text-[#6b655c]" : "text-[#a1a1aa]"}>
-                Viewing Study
-              </span>
-            )}
-          </div>
-
-          {/* Angle / Study Selectors */}
-          <nav
-            aria-label={
-              vehicle.stageMode === "3d" ? "Camera viewing angles" : "Vehicle study views"
-            }
-            className="flex flex-wrap items-center gap-x-5 gap-y-2"
-          >
-            {vehicle.stageMode === "3d"
-              ? CAMERA_ANGLES.map((angle) => {
-                  const active = cameraAngle === angle.id && !isCustomOrbit;
-                  return (
-                    <button
-                      key={angle.id}
-                      type="button"
-                      onClick={() => handleSelectCameraAngle(angle.id)}
-                      className={`relative min-h-[34px] cursor-pointer whitespace-nowrap py-1 text-[10px] uppercase tracking-[0.22em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1f1e1c] ${
-                        active
-                          ? "font-medium text-[#111110]"
-                          : "text-[#6b655c] hover:text-[#1f1e1c]"
-                      }`}
-                    >
-                      {angle.label}
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-x-0 -bottom-0.5 h-[1.5px] bg-[#9c7f52]"
-                        />
-                      )}
-                    </button>
-                  );
-                })
-              : vehicle.studies.map((study) => {
-                  const active = activeStudy?.id === study.id;
-                  return (
-                    <button
-                      key={study.id}
-                      type="button"
-                      onClick={() => setActiveStudyId(study.id)}
-                      className={`relative min-h-[34px] cursor-pointer whitespace-nowrap py-1 text-[10px] uppercase tracking-[0.22em] transition-colors focus-visible:outline-none focus-visible:ring-1 ${
-                        isLightStage
-                          ? active
-                            ? "font-medium text-[#111110] focus-visible:ring-[#1f1e1c]"
-                            : "text-[#6b655c] hover:text-[#1f1e1c] focus-visible:ring-[#1f1e1c]"
-                          : active
-                            ? "font-medium text-white focus-visible:ring-[#c6a77a]"
-                            : "text-[#a1a1aa] hover:text-white focus-visible:ring-[#c6a77a]"
-                      }`}
-                    >
-                      {study.label}
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className={`absolute inset-x-0 -bottom-0.5 h-[1.5px] ${
-                            isLightStage ? "bg-[#9c7f52]" : "bg-[#c6a77a]"
-                          }`}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-          </nav>
-
-          {/* Reset View Control */}
-          <button
-            type="button"
-            onClick={handleResetView}
-            className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[9.5px] uppercase tracking-[0.24em] transition-colors focus-visible:outline-none focus-visible:ring-1 ${
-              isLightStage
-                ? "text-[#57534e] hover:text-[#111110] focus-visible:ring-[#1f1e1c]"
-                : "text-[#a1a1aa] hover:text-white focus-visible:ring-[#c6a77a]"
-            }`}
-          >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>Reset View</span>
-          </button>
-        </div>
-      </section>
-
-      {/* RIGHT SIDE — DARK CONFIGURATION CONSOLE */}
-      <aside
-        aria-label="Vehicle configuration console"
-        className="flex flex-col border-t border-white/[0.08] bg-[#0a0b0e] text-[#f5f3ee] lg:h-full lg:border-l lg:border-t-0"
-      >
-        <div className="flex-1 overflow-y-auto px-6 py-7 sm:px-8 sm:py-8">
-          {/* 3. VEHICLE INTRODUCTION */}
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.34em] text-[#c6a77a]">
-              {vehicle.maker}
-            </p>
-            <h1 className="mt-1.5 font-serif text-[clamp(2.1rem,3.3vw,3rem)] font-normal leading-[1.03] tracking-[0.01em] text-[#f5f3ee] [text-wrap:balance]">
-              {vehicle.displayModel}
-            </h1>
-            <p className="mt-2.5 text-[10px] uppercase tracking-[0.22em] text-[#9a9ca4] tabular-nums">
-              {metadataLine}
-            </p>
-            <p className="mt-4 text-[13px] leading-[1.7] text-[#c9cbd1]">{vehicle.description}</p>
-
-            {/* Honest capability note */}
-            {vehicle.stageMode === "3d" ? (
-              <p className="mt-4 border-t border-white/[0.08] pt-3.5 text-[10.5px] leading-relaxed text-[#c6a77a]">
-                Interactive 3D chassis active — paint, wheels, trim, bumpers, headlights, and
-                interior update the live 3D model.
-              </p>
-            ) : (
-              <div className="mt-4 border-t border-white/[0.08] pt-3.5 text-[10.5px] leading-relaxed text-[#9a9ca4]">
-                <p>
-                  Bespoke specification preview. Full 3D model pending for this chassis—archival
-                  studio photography remains true to its original finish.
-                </p>
-                <Link
-                  to="/vehicle/$vehicleId"
-                  params={{ vehicleId: "col-mustang-fastback" }}
-                  className="mt-1.5 inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-[#c6a77a] transition-colors hover:text-[#e5cfa6]"
+              )}
+              {!showLive3D && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const idx = viewOptions.findIndex((v) => v.id === activeView.id);
+                    setLightboxIndex(idx >= 0 ? idx : 0);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96] transition-colors hover:text-white"
                 >
-                  <span>Open live 3D Mustang Fastback</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                </Link>
-              </div>
-            )}
+                  <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Fullscreen</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleResetView}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96] transition-colors hover:text-white"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                <span>Reset View</span>
+              </button>
+            </div>
           </div>
+        </section>
 
-          {/* Studio Console Tabs */}
+        {/* MULTIPLE OPTIONS PANEL FOR ONLY THE SELECTED VEHICLE */}
+        <section aria-label="Vehicle options and dossier" className="pt-8 pb-16">
           <div
             role="tablist"
-            aria-label="Configuration categories"
-            className="mt-7 flex items-center gap-4 overflow-x-auto border-b border-white/[0.1] pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            aria-label="Vehicle options"
+            className="flex items-center gap-6 overflow-x-auto border-b border-white/[0.1] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {STUDIO_TABS.map((tab) => {
+            {optionTabs.map((tab) => {
               const active = activeTab === tab.id;
               return (
                 <button
@@ -553,8 +647,8 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                   type="button"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative shrink-0 cursor-pointer whitespace-nowrap pb-3 text-[10px] uppercase tracking-[0.22em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
-                    active ? "text-[#f5f3ee]" : "text-[#8b8e96] hover:text-[#d1d3d9]"
+                  className={`relative shrink-0 cursor-pointer whitespace-nowrap pb-3.5 text-[10.5px] uppercase tracking-[0.26em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
+                    active ? "text-[#f5f3ee]" : "text-[#7d8088] hover:text-[#d1d3d9]"
                   }`}
                 >
                   {tab.label}
@@ -569,21 +663,62 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
             })}
           </div>
 
-          {/* Tab Panels */}
-          <div className="mt-6">
-            {/* 4. EXTERIOR FINISH */}
-            {activeTab === "exterior" && (
-              <div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[10.5px] font-medium uppercase tracking-[0.28em] text-[#f5f3ee]">
-                    Exterior Finish
-                  </h2>
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-[#c6a77a]">
-                    {paint.finishType}
-                  </span>
+          <div className="pt-9">
+            {/* OVERVIEW (15 archival studio classics) */}
+            {activeTab === "overview" && (
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                <div className="lg:col-span-7">
+                  <p className="font-serif text-[clamp(1.25rem,1.8vw,1.6rem)] font-normal leading-[1.55] text-[#e7e4dc]">
+                    {vehicle.description}
+                  </p>
+                  <div className="mt-8 border-t border-white/[0.08] pt-6">
+                    <p className="text-[9.5px] uppercase tracking-[0.28em] text-[#c6a77a]">
+                      Key Characteristics
+                    </p>
+                    <ul className="mt-4 divide-y divide-white/[0.08]">
+                      {vehicle.highlights.map((item, idx) => (
+                        <li
+                          key={item}
+                          className="flex items-baseline gap-4 py-3.5 text-[13.5px] text-[#c9cbd1]"
+                        >
+                          <span className="shrink-0 text-[10px] tabular-nums tracking-[0.2em] text-[#c6a77a]">
+                            {padTwo(idx + 1)}
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
 
-                <div className="mt-5 grid grid-cols-4 gap-4">
+                <div className="lg:col-span-5">
+                  <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                    {specRows.slice(0, 6).map((row) => (
+                      <div
+                        key={row.label}
+                        className="flex items-baseline justify-between gap-4 py-4"
+                      >
+                        <dt className="text-[9.5px] uppercase tracking-[0.24em] text-[#8b8e96]">
+                          {row.label}
+                        </dt>
+                        <dd
+                          className={`text-right text-[13.5px] text-[#f5f3ee] ${
+                            row.numeric ? "tabular-nums" : ""
+                          }`}
+                        >
+                          {row.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </div>
+            )}
+
+            {/* EXTERIOR (Live 3D Mustang) */}
+            {activeTab === "exterior" && showLive3D && (
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] lg:items-center">
+                <div className="grid grid-cols-4 gap-4 sm:grid-cols-8">
                   {EXTERIOR_FINISHES.map((option) => {
                     const selected = option.id === paint.id;
                     return (
@@ -596,10 +731,10 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                         className="group flex cursor-pointer flex-col items-center gap-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a]"
                       >
                         <span
-                          className={`flex h-12 w-12 items-center justify-center rounded-full border p-[3px] transition-colors duration-200 ${
+                          className={`flex h-12 w-12 items-center justify-center rounded-full border p-[3px] transition-colors ${
                             selected
                               ? "border-[#c6a77a]"
-                              : "border-white/14 group-hover:border-white/40"
+                              : "border-white/15 group-hover:border-white/45"
                           }`}
                         >
                           <span
@@ -610,10 +745,8 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                           />
                         </span>
                         <span
-                          className={`text-center text-[9.5px] leading-tight tracking-[0.06em] transition-colors ${
-                            selected
-                              ? "text-[#f5f3ee]"
-                              : "text-[#8b8e96] group-hover:text-[#c9cbd1]"
+                          className={`text-center text-[9.5px] leading-tight ${
+                            selected ? "text-white" : "text-[#8b8e96]"
                           }`}
                         >
                           {option.name.replace("British Racing ", "BRG ")}
@@ -622,82 +755,54 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                     );
                   })}
                 </div>
-
-                <div className="mt-6 border-t border-white/[0.08] pt-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-serif text-xl text-[#f5f3ee]">{paint.name}</p>
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-[#9a9ca4]">
-                      Selected
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-[12px] leading-relaxed text-[#9a9ca4]">{paint.note}</p>
+                <div className="border-t border-white/[0.08] pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                  <p className="text-[9.5px] uppercase tracking-[0.26em] text-[#c6a77a]">
+                    {paint.finishType}
+                  </p>
+                  <p className="mt-1 font-serif text-2xl text-[#f5f3ee]">{paint.name}</p>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#9a9ca4]">
+                    {paint.note}
+                  </p>
                 </div>
               </div>
             )}
 
-            {/* 5. WHEEL CONFIGURATION */}
-            {activeTab === "wheels" && (
-              <div>
-                <h2 className="text-[10.5px] font-medium uppercase tracking-[0.28em] text-[#f5f3ee]">
-                  Wheel Configuration
-                </h2>
-                <div className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.08]">
-                  {WHEEL_OPTIONS.map((option) => {
-                    const selected = option.id === wheel.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setWheelId(option.id)}
-                        className={`flex w-full cursor-pointer items-center gap-4 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
-                          selected
-                            ? "bg-white/[0.03] px-2 -mx-2 rounded-md"
-                            : "hover:bg-white/[0.02]"
-                        }`}
-                      >
-                        <VehicleWheelPreview design={option.design} active={selected} size={46} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span
-                              className={`truncate text-[13px] font-medium ${
-                                selected ? "text-[#f5f3ee]" : "text-[#d1d3d9]"
-                              }`}
-                            >
-                              {option.name}
-                            </span>
-                            {selected && (
-                              <span className="shrink-0 text-[9.5px] uppercase tracking-[0.2em] text-[#c6a77a]">
-                                Active
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-[#8b8e96]">
-                            {option.finishLabel}
-                          </p>
-                          <p className="mt-1 text-[11.5px] leading-snug text-[#9a9ca4]">
-                            {option.note}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* WHEELS (Live 3D Mustang) */}
+            {activeTab === "wheels" && showLive3D && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {WHEEL_OPTIONS.map((option) => {
+                  const selected = option.id === wheel.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setWheelId(option.id)}
+                      className={`flex cursor-pointer flex-col items-center border p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
+                        selected
+                          ? "border-[#c6a77a]/75 bg-white/[0.04]"
+                          : "border-white/[0.09] hover:border-white/25"
+                      }`}
+                    >
+                      <VehicleWheelPreview design={option.design} active={selected} size={56} />
+                      <p className="mt-3 text-[12.5px] font-medium text-[#f5f3ee]">{option.name}</p>
+                      <p className="mt-1 text-[9.5px] uppercase tracking-[0.2em] text-[#8b8e96]">
+                        {option.finishLabel}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* 6. EXTERIOR DETAILS */}
-            {activeTab === "details" && (
-              <div className="space-y-6">
-                <h2 className="text-[10.5px] font-medium uppercase tracking-[0.28em] text-[#f5f3ee]">
-                  Exterior Details
-                </h2>
-
+            {/* DETAILS (Live 3D Mustang) */}
+            {activeTab === "details" && showLive3D && (
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#9a9ca4]">
+                  <p className="text-[9.5px] uppercase tracking-[0.24em] text-[#8b8e96]">
                     Window &amp; Grille Trim
                   </p>
-                  <div className="mt-2.5 grid grid-cols-1 gap-2">
+                  <div className="mt-3 space-y-2">
                     {TRIM_FINISH_OPTIONS.map((opt) => {
                       const active = opt.id === trim.id;
                       return (
@@ -706,21 +811,18 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                           type="button"
                           aria-pressed={active}
                           onClick={() => setTrimId(opt.id)}
-                          className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
+                          className={`flex w-full cursor-pointer items-center gap-3 border px-3 py-2.5 text-left transition-colors ${
                             active
                               ? "border-[#c6a77a]/70 bg-white/[0.04]"
                               : "border-white/[0.1] hover:border-white/25"
                           }`}
                         >
                           <span
-                            className="h-5 w-5 shrink-0 rounded-full border border-white/20"
+                            className="h-4 w-4 shrink-0 rounded-full border border-white/20"
                             style={{ background: opt.swatch }}
                             aria-hidden="true"
                           />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[12.5px] text-[#f5f3ee]">{opt.label}</p>
-                            <p className="truncate text-[11px] text-[#8b8e96]">{opt.note}</p>
-                          </div>
+                          <span className="text-[12px] text-[#f5f3ee]">{opt.label}</span>
                         </button>
                       );
                     })}
@@ -728,10 +830,10 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                 </div>
 
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#9a9ca4]">
+                  <p className="text-[9.5px] uppercase tracking-[0.24em] text-[#8b8e96]">
                     Classic Bumpers
                   </p>
-                  <div className="mt-2.5 grid grid-cols-3 gap-2">
+                  <div className="mt-3 space-y-2">
                     {BUMPER_OPTIONS.map((opt) => {
                       const active = opt.id === bumper.id;
                       return (
@@ -740,37 +842,10 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                           type="button"
                           aria-pressed={active}
                           onClick={() => setBumperId(opt.id)}
-                          className={`min-h-[42px] cursor-pointer rounded-md border px-2 py-2 text-center text-[10.5px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
+                          className={`w-full cursor-pointer border px-3 py-2.5 text-left text-[12px] transition-colors ${
                             active
-                              ? "border-[#c6a77a]/75 bg-white/[0.05] text-[#f5f3ee]"
-                              : "border-white/[0.1] text-[#a1a1aa] hover:border-white/25 hover:text-[#f5f3ee]"
-                          }`}
-                        >
-                          {opt.label.replace("Classic ", "")}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-2 text-[11px] text-[#8b8e96]">{bumper.note}</p>
-                </div>
-
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#9a9ca4]">
-                    Mirror Finishes
-                  </p>
-                  <div className="mt-2.5 grid grid-cols-3 gap-2">
-                    {MIRROR_FINISH_OPTIONS.map((opt) => {
-                      const active = opt.id === mirror.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setMirrorId(opt.id)}
-                          className={`min-h-[42px] cursor-pointer rounded-md border px-2 py-2 text-center text-[10.5px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
-                            active
-                              ? "border-[#c6a77a]/75 bg-white/[0.05] text-[#f5f3ee]"
-                              : "border-white/[0.1] text-[#a1a1aa] hover:border-white/25 hover:text-[#f5f3ee]"
+                              ? "border-[#c6a77a]/70 bg-white/[0.04] text-[#f5f3ee]"
+                              : "border-white/[0.1] text-[#b4b7bf] hover:border-white/25 hover:text-[#f5f3ee]"
                           }`}
                         >
                           {opt.label}
@@ -781,10 +856,41 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                 </div>
 
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#9a9ca4]">
+                  <p className="text-[9.5px] uppercase tracking-[0.24em] text-[#8b8e96]">
+                    Mirror Finishes
+                  </p>
+                  <div className="mt-3 space-y-2">
+                    {MIRROR_FINISH_OPTIONS.map((opt) => {
+                      const active = opt.id === mirror.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setMirrorId(opt.id)}
+                          className={`flex w-full cursor-pointer items-center gap-3 border px-3 py-2.5 text-left transition-colors ${
+                            active
+                              ? "border-[#c6a77a]/70 bg-white/[0.04]"
+                              : "border-white/[0.1] hover:border-white/25"
+                          }`}
+                        >
+                          <span
+                            className="h-4 w-4 shrink-0 rounded-full border border-white/20"
+                            style={{ background: opt.swatch }}
+                            aria-hidden="true"
+                          />
+                          <span className="text-[12px] text-[#f5f3ee]">{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[9.5px] uppercase tracking-[0.24em] text-[#8b8e96]">
                     Headlight Styling
                   </p>
-                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  <div className="mt-3 space-y-2">
                     {HEADLIGHT_OPTIONS.map((opt) => {
                       const active = opt.id === headlight.id;
                       return (
@@ -793,13 +899,13 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
                           type="button"
                           aria-pressed={active}
                           onClick={() => setHeadlightId(opt.id)}
-                          className={`min-h-[44px] cursor-pointer rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
+                          className={`w-full cursor-pointer border px-3 py-2.5 text-left text-[12px] transition-colors ${
                             active
-                              ? "border-[#c6a77a]/75 bg-white/[0.05] text-[#f5f3ee]"
-                              : "border-white/[0.1] text-[#a1a1aa] hover:border-white/25 hover:text-[#f5f3ee]"
+                              ? "border-[#c6a77a]/70 bg-white/[0.04] text-[#f5f3ee]"
+                              : "border-white/[0.1] text-[#b4b7bf] hover:border-white/25 hover:text-[#f5f3ee]"
                           }`}
                         >
-                          <p className="text-[11px] font-medium">{opt.label}</p>
+                          {opt.label}
                         </button>
                       );
                     })}
@@ -808,284 +914,361 @@ export function VehicleDetailStudio({ vehicle }: { vehicle: VehicleRecord }) {
               </div>
             )}
 
-            {/* 7. INTERIOR CUSTOMIZATION */}
-            {activeTab === "interior" && (
-              <div className="space-y-6">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[10.5px] font-medium uppercase tracking-[0.28em] text-[#f5f3ee]">
-                    Interior Specification
-                  </h2>
-                  {vehicle.stageMode === "3d" && (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectCameraAngle("interior")}
-                      className="cursor-pointer text-[9.5px] uppercase tracking-[0.22em] text-[#c6a77a] transition-colors hover:text-[#e7d4b3]"
-                    >
-                      Inspect Cabin View
-                    </button>
-                  )}
-                </div>
-
-                <InteriorSwatchPreview
-                  leatherHex={leather.hex}
-                  accentHex={leather.accentHex}
-                  stitchHex={leather.stitchHex}
-                  trimHex={interiorTrim.hex}
-                  grainHex={interiorTrim.grainHex}
-                  leatherName={leather.name}
-                  trimName={interiorTrim.name}
-                />
-
+            {/* INTERIOR (Live 3D Mustang) */}
+            {activeTab === "interior" && showLive3D && (
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)] lg:items-center">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#9a9ca4]">
-                    Leather Upholstery
-                  </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
-                    {INTERIOR_LEATHER_OPTIONS.map((opt) => {
-                      const active = opt.id === leather.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setLeatherId(opt.id)}
-                          className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
-                            active
-                              ? "border-[#c6a77a]/75 bg-white/[0.04]"
-                              : "border-white/[0.1] hover:border-white/25"
-                          }`}
-                        >
-                          <span
-                            className="h-6 w-6 shrink-0 rounded-full border border-white/20"
-                            style={{ backgroundColor: opt.hex }}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate text-[11.5px] text-[#f5f3ee]">{opt.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-2 text-[11px] text-[#8b8e96]">{leather.note}</p>
+                  <InteriorSwatchPreview
+                    leatherHex={leather.hex}
+                    accentHex={leather.accentHex}
+                    stitchHex={leather.stitchHex}
+                    trimHex={interiorTrim.hex}
+                    grainHex={interiorTrim.grainHex}
+                    leatherName={leather.name}
+                    trimName={interiorTrim.name}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCameraAngle("interior")}
+                    className="mt-3 cursor-pointer text-[10px] uppercase tracking-[0.24em] text-[#c6a77a] transition-colors hover:text-[#e7d4b3]"
+                  >
+                    Inspect Cabin View
+                  </button>
                 </div>
 
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#9a9ca4]">
-                    Wood &amp; Fascia Trim
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2">
-                    {INTERIOR_TRIM_OPTIONS.map((opt) => {
-                      const active = opt.id === interiorTrim.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setInteriorTrimId(opt.id)}
-                          className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a] ${
-                            active
-                              ? "border-[#c6a77a]/75 bg-white/[0.04]"
-                              : "border-white/[0.1] hover:border-white/25"
-                          }`}
-                        >
-                          <span
-                            className="h-5 w-7 shrink-0 rounded-sm border border-white/18"
-                            style={{
-                              background: `repeating-linear-gradient(95deg, ${opt.hex} 0px, ${opt.grainHex} 5px, ${opt.hex} 11px)`,
-                            }}
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[12px] text-[#f5f3ee]">{opt.name}</p>
-                            <p className="truncate text-[11px] text-[#8b8e96]">{opt.note}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 10. PREMIUM VEHICLE INFORMATION DOSSIER */}
-            {activeTab === "dossier" && (
-              <div className="space-y-6">
-                <h2 className="text-[10.5px] font-medium uppercase tracking-[0.28em] text-[#f5f3ee]">
-                  Vehicle Dossier
-                </h2>
-
-                <dl className="grid grid-cols-2 gap-x-5 gap-y-4 border-y border-white/[0.08] py-4 text-[12px]">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <div>
-                    <dt className="text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96]">
-                      Year
-                    </dt>
-                    <dd className="mt-1 text-[#f5f3ee] tabular-nums">{vehicle.year}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96]">
-                      Origin
-                    </dt>
-                    <dd className="mt-1 text-[#f5f3ee]">{vehicle.origin}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96]">
-                      Engine
-                    </dt>
-                    <dd className="mt-1 text-[#f5f3ee]">{vehicle.specs.engine}</dd>
-                  </div>
-                  {vehicle.specs.power && (
-                    <div>
-                      <dt className="text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96]">
-                        Output
-                      </dt>
-                      <dd className="mt-1 text-[#f5f3ee] tabular-nums">{vehicle.specs.power}</dd>
-                    </div>
-                  )}
-                  {vehicle.specs.transmission && (
-                    <div>
-                      <dt className="text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96]">
-                        Transmission
-                      </dt>
-                      <dd className="mt-1 text-[#f5f3ee]">{vehicle.specs.transmission}</dd>
-                    </div>
-                  )}
-                  {vehicle.specs.layout && (
-                    <div>
-                      <dt className="text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96]">
-                        Layout
-                      </dt>
-                      <dd className="mt-1 text-[#f5f3ee]">{vehicle.specs.layout}</dd>
-                    </div>
-                  )}
-                </dl>
-
-                <div className="divide-y divide-white/[0.08] border-b border-white/[0.08]">
-                  {(
-                    [
-                      { key: "history", title: "Vehicle History", body: vehicle.history },
-                      {
-                        key: "engineering",
-                        title: "Engineering Details",
-                        body: vehicle.engineering,
-                      },
-                      {
-                        key: "performance",
-                        title: "Performance Character",
-                        body: vehicle.performance,
-                      },
-                      {
-                        key: "provenance",
-                        title: "Heritage & Provenance",
-                        body: vehicle.provenance,
-                      },
-                      { key: "highlights", title: "Distinctive Design Features", body: "" },
-                    ] as const
-                  ).map((item) => {
-                    const isOpen = openDossier === item.key;
-                    return (
-                      <div key={item.key}>
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenDossier(isOpen ? null : item.key)}
-                          className="flex w-full cursor-pointer items-center justify-between gap-3 py-3.5 text-left text-[11px] uppercase tracking-[0.22em] text-[#e5e2dc] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a]"
-                        >
-                          <span>{item.title}</span>
-                          <ChevronDown
-                            className={`h-3.5 w-3.5 shrink-0 text-[#c6a77a] transition-transform duration-200 ${
-                              isOpen ? "rotate-180" : ""
+                    <p className="text-[9.5px] uppercase tracking-[0.24em] text-[#8b8e96]">
+                      Leather Upholstery
+                    </p>
+                    <div className="mt-3 grid grid-cols-2 gap-2.5">
+                      {INTERIOR_LEATHER_OPTIONS.map((opt) => {
+                        const active = opt.id === leather.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setLeatherId(opt.id)}
+                            className={`flex cursor-pointer items-center gap-2.5 border px-3 py-2.5 text-left transition-colors ${
+                              active
+                                ? "border-[#c6a77a]/75 bg-white/[0.04]"
+                                : "border-white/[0.1] hover:border-white/25"
                             }`}
-                            aria-hidden="true"
-                          />
-                        </button>
-                        {isOpen && (
-                          <div className="pb-4 text-[12.5px] leading-[1.7] text-[#a5a7af]">
-                            {item.key === "highlights" ? (
-                              <ul className="space-y-1.5">
-                                {vehicle.highlights.map((h) => (
-                                  <li key={h} className="flex gap-2.5">
-                                    <span
-                                      aria-hidden="true"
-                                      className="mt-2 h-px w-3 shrink-0 bg-[#c6a77a]/70"
-                                    />
-                                    <span>{h}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p>{item.body}</p>
-                            )}
+                          >
+                            <span
+                              className="h-5 w-5 shrink-0 rounded-full border border-white/20"
+                              style={{ backgroundColor: opt.hex }}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate text-[11.5px] text-[#f5f3ee]">
+                              {opt.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[9.5px] uppercase tracking-[0.24em] text-[#8b8e96]">
+                      Wood &amp; Fascia Trim
+                    </p>
+                    <div className="mt-3 space-y-2">
+                      {INTERIOR_TRIM_OPTIONS.map((opt) => {
+                        const active = opt.id === interiorTrim.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setInteriorTrimId(opt.id)}
+                            className={`flex w-full cursor-pointer items-center gap-3 border px-3 py-2.5 text-left transition-colors ${
+                              active
+                                ? "border-[#c6a77a]/75 bg-white/[0.04]"
+                                : "border-white/[0.1] hover:border-white/25"
+                            }`}
+                          >
+                            <span
+                              className="h-4 w-7 shrink-0 border border-white/20"
+                              style={{
+                                background: `repeating-linear-gradient(95deg, ${opt.hex} 0px, ${opt.grainHex} 5px, ${opt.hex} 11px)`,
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span className="text-[12px] text-[#f5f3ee]">{opt.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* SPECIFICATIONS */}
+            {activeTab === "specifications" && (
+              <dl className="grid grid-cols-1 gap-x-12 border-t border-white/[0.08] sm:grid-cols-2 lg:grid-cols-3">
+                {specRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex flex-col gap-1.5 border-b border-white/[0.08] py-5"
+                  >
+                    <dt className="text-[9.5px] uppercase tracking-[0.26em] text-[#8b8e96]">
+                      {row.label}
+                    </dt>
+                    <dd
+                      className={`font-serif text-[1.2rem] font-normal text-[#f5f3ee] ${
+                        row.numeric ? "tabular-nums" : ""
+                      }`}
+                    >
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {/* HERITAGE */}
+            {activeTab === "heritage" && (
+              <div className="max-w-3xl space-y-6">
+                <p className="font-serif text-[clamp(1.2rem,1.8vw,1.5rem)] font-normal leading-[1.6] text-[#e7e4dc]">
+                  {vehicle.history}
+                </p>
+                <div className="border-t border-white/[0.08] pt-5">
+                  <p className="text-[9.5px] uppercase tracking-[0.28em] text-[#c6a77a]">
+                    Archive Provenance
+                  </p>
+                  <p className="mt-2 text-[13.5px] leading-[1.78] text-[#9a9ca4]">
+                    {vehicle.provenance}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* ENGINEERING */}
+            {activeTab === "engineering" && (
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                <div className="space-y-7 lg:col-span-7">
+                  <div>
+                    <p className="text-[9.5px] uppercase tracking-[0.28em] text-[#c6a77a]">
+                      Architecture
+                    </p>
+                    <p className="mt-2.5 text-[14px] leading-[1.8] text-[#c9cbd1]">
+                      {vehicle.engineering}
+                    </p>
+                  </div>
+                  <div className="border-t border-white/[0.08] pt-6">
+                    <p className="text-[9.5px] uppercase tracking-[0.28em] text-[#c6a77a]">
+                      Character &amp; Performance
+                    </p>
+                    <p className="mt-2.5 text-[14px] leading-[1.8] text-[#c9cbd1]">
+                      {vehicle.performance}
+                    </p>
+                  </div>
+                </div>
+                <div className="lg:col-span-5">
+                  <p className="text-[9.5px] uppercase tracking-[0.28em] text-[#8b8e96]">
+                    Defining Details
+                  </p>
+                  <ul className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                    {vehicle.highlights.map((detail, idx) => (
+                      <li
+                        key={detail}
+                        className="flex items-baseline gap-4 py-3.5 text-[13px] text-[#e2e0d9]"
+                      >
+                        <span className="shrink-0 text-[10px] tabular-nums tracking-[0.2em] text-[#c6a77a]">
+                          {padTwo(idx + 1)}
+                        </span>
+                        <span>{detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* GALLERY (15 archival classics — strictly dark cohesive views of the selected car) */}
+            {activeTab === "gallery" && (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {viewOptions.map((view, idx) => {
+                  const key = `gal-${vehicle.id}-${view.id}`;
+                  return (
+                    <button
+                      key={view.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveViewId(view.id);
+                        setLightboxIndex(idx);
+                      }}
+                      className="group flex cursor-pointer flex-col overflow-hidden border border-white/[0.1] bg-[#040406] text-left transition-colors hover:border-[#c6a77a]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a]"
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden">
+                        {failedImages[key] ? (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <span className="font-serif text-lg text-[#f5f3ee]/60">
+                              {view.label}
+                            </span>
+                          </div>
+                        ) : (
+                          <div
+                            className="h-full w-full"
+                            style={view.scale <= 1.1 ? PURE_BLACK_CAR_MASK : PURE_BLACK_DETAIL_MASK}
+                          >
+                            <img
+                              src={view.image}
+                              alt={view.alt}
+                              onError={() => markImageFailed(key)}
+                              className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]"
+                              style={{
+                                objectPosition: view.objectPosition,
+                                transform: `scale(${view.scale})`,
+                                transformOrigin: view.objectPosition,
+                              }}
+                            />
                           </div>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
+                      <div className="flex items-center justify-between border-t border-white/[0.08] px-4 py-3 text-[10px] uppercase tracking-[0.24em] text-[#c9cbd1]">
+                        <span>{view.label}</span>
+                        <span className="tabular-nums text-[#8b8e96]">{padTwo(idx + 1)}</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
-        </div>
+        </section>
+      </main>
 
-        {/* Sticky Studio Specification Footer Strip */}
-        <footer className="border-t border-white/[0.1] bg-[#08090c] px-6 py-4 sm:px-8">
-          <p className="truncate text-[10px] tracking-[0.12em] text-[#9a9ca4]">
-            {paint.name} <span className="mx-1.5 text-white/20">·</span> {wheel.name}{" "}
-            <span className="mx-1.5 text-white/20">·</span> {leather.name}
-          </p>
+      {/* CLEAN SINGLE-VEHICLE FOOTER BAR */}
+      <footer className="border-t border-white/[0.08] bg-[#000000]">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-6 md:px-12">
+          <button
+            type="button"
+            onClick={handleBackToCollection}
+            className="group inline-flex min-h-[40px] cursor-pointer items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-[#c9cbd1] transition-colors hover:text-[#c6a77a]"
+          >
+            <ArrowLeft
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
+            <span>Back to Collection</span>
+          </button>
 
-          <div className="mt-3 flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleCopySpec}
-              className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/18 bg-transparent px-4 py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#f5f3ee] transition-colors hover:border-[#c6a77a]/70 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a]"
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 border border-white/[0.14] px-4 text-[9.5px] uppercase tracking-[0.22em] text-[#c9cbd1] transition-colors hover:border-[#c6a77a]/70 hover:text-white"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#c6a77a]" aria-hidden="true" />
-                  <span>Spec Copied</span>
+                  <Check className="h-3 w-3 text-[#c6a77a]" aria-hidden="true" />
+                  <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5 text-[#c6a77a]" aria-hidden="true" />
+                  <Copy className="h-3 w-3" aria-hidden="true" />
                   <span>Copy Spec</span>
                 </>
               )}
             </button>
-
-            <a
-              href="/#contact"
-              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-sm bg-[#f5f3ee] px-4 py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#0a0b0e] transition-colors hover:bg-[#c6a77a] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c6a77a]"
+            <Link
+              to="/"
+              hash="contact"
+              className="inline-flex min-h-[38px] items-center gap-1.5 border border-[#c6a77a]/65 bg-[#c6a77a]/10 px-4 text-[9.5px] uppercase tracking-[0.22em] text-[#f5f3ee] transition-colors hover:bg-[#c6a77a]/20"
             >
               <span>Enquire</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
+              <ArrowUpRight className="h-3 w-3 text-[#c6a77a]" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </footer>
+
+      {/* FULLSCREEN DARK LIGHTBOX */}
+      {activeLightboxItem && lightboxIndex !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${vehicle.displayModel} detail viewer`}
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#000000]/96 p-5 sm:p-8"
+          onClick={() => setLightboxIndex(null)}
+        >
+          <div
+            className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.3em] text-[#c6a77a]">
+                {vehicle.maker} · {vehicle.year}
+              </p>
+              <p className="mt-0.5 font-serif text-xl text-[#f5f3ee]">
+                {vehicle.displayModel} — {activeLightboxItem.label}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Close viewer"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-white/20 text-[#f5f3ee] transition-colors hover:border-[#c6a77a] hover:text-[#c6a77a]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
 
-          {/* Archive Previous / Next Navigation */}
-          <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.06] pt-3 text-[9.5px] uppercase tracking-[0.22em] text-[#8b8e96]">
-            <Link
-              to="/vehicle/$vehicleId"
-              params={{ vehicleId: prev.id }}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#f5f3ee]"
+          <div
+            className="relative mx-auto my-4 flex w-full max-w-[1280px] flex-1 items-center justify-center overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="relative aspect-[16/10] max-h-[76vh] w-full max-w-[1120px] overflow-hidden"
+              style={activeLightboxItem.scale <= 1.1 ? PURE_BLACK_CAR_MASK : PURE_BLACK_DETAIL_MASK}
             >
-              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-              <span className="max-w-[115px] truncate">{prev.displayModel}</span>
-            </Link>
+              <img
+                src={activeLightboxItem.image}
+                alt={activeLightboxItem.alt}
+                className="h-full w-full object-contain"
+                style={{
+                  objectPosition: activeLightboxItem.objectPosition,
+                  transform: `scale(${activeLightboxItem.scale})`,
+                  transformOrigin: activeLightboxItem.objectPosition,
+                }}
+              />
+            </div>
 
-            <span className="tabular-nums text-[#6d7078]">
-              {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+            <button
+              type="button"
+              aria-label="Previous view"
+              onClick={() =>
+                setLightboxIndex((lightboxIndex - 1 + viewOptions.length) % viewOptions.length)
+              }
+              className="absolute left-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/20 bg-[#000000]/80 text-[#f5f3ee] transition-colors hover:border-[#c6a77a] hover:text-[#c6a77a]"
+            >
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next view"
+              onClick={() => setLightboxIndex((lightboxIndex + 1) % viewOptions.length)}
+              className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/20 bg-[#000000]/80 text-[#f5f3ee] transition-colors hover:border-[#c6a77a] hover:text-[#c6a77a]"
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div
+            className="mx-auto flex w-full max-w-[1400px] items-center justify-between text-[10px] uppercase tracking-[0.26em] text-[#8b8e96]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span>Press ESC to close · Arrow keys to navigate</span>
+            <span className="tabular-nums text-[#c6a77a]">
+              {padTwo(lightboxIndex + 1)} / {padTwo(viewOptions.length)}
             </span>
-
-            <Link
-              to="/vehicle/$vehicleId"
-              params={{ vehicleId: next.id }}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#f5f3ee]"
-            >
-              <span className="max-w-[115px] truncate">{next.displayModel}</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
           </div>
-        </footer>
-      </aside>
+        </div>
+      )}
     </div>
   );
 }

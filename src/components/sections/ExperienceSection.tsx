@@ -879,55 +879,36 @@ export function ExperienceSection() {
           })}
         </aside>
 
-        {/* Main smoked-glass configurator shell with 4-layer monochromatic metallic-grey border */}
+        {/* Main smoked-glass configurator shell with continuous architectural metallic-grey perimeter LED lighting */}
         <div
-          className="relative w-full rounded-[26px] p-[1px] sm:rounded-[30px]"
+          className="relative w-full rounded-[26px] p-[1.5px] sm:rounded-[30px]"
           style={{
             background:
-              "linear-gradient(155deg, rgba(204,210,220,0.46) 0%, rgba(92,98,108,0.28) 28%, rgba(138,144,154,0.34) 52%, rgba(68,72,80,0.26) 78%, rgba(168,174,184,0.4) 100%)",
+              "linear-gradient(180deg, rgba(226,230,236,0.92) 0%, rgba(168,174,184,0.72) 48%, rgba(142,148,158,0.68) 100%)",
             boxShadow:
-              "0 0 0 1px rgba(136,142,152,0.12), 0 0 42px -10px rgba(182,188,200,0.16), 0 30px 96px rgba(0,0,0,0.94)",
+              "0 0 1px 0 rgba(235,239,245,0.55), 0 0 7px 0 rgba(176,182,192,0.28), 0 28px 80px rgba(0,0,0,0.96)",
           }}
         >
-          <div className="relative w-full overflow-hidden rounded-[25px] bg-[#090909] shadow-[inset_0_1px_0_rgba(226,232,240,0.24),inset_0_-1px_0_rgba(160,166,176,0.08),inset_1px_0_0_rgba(206,212,222,0.09),inset_-1px_0_0_rgba(206,212,222,0.09)] backdrop-blur-2xl sm:rounded-[29px]">
-            {/* Layer 4 — subtle dimensional upper and side metallic edge reflections */}
+          <div
+            className="relative w-full overflow-hidden rounded-[24.5px] bg-[#090909] backdrop-blur-2xl sm:rounded-[28.5px]"
+            style={{
+              boxShadow:
+                "inset 0 0 0 1px rgba(206,212,220,0.22), inset 0 0 10px 0 rgba(182,188,198,0.14)",
+            }}
+          >
+            {/* Ultra-tight inner recessed edge line echoing architectural linear perimeter LED */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-0 z-20 h-px w-[58%] -translate-x-1/2"
+              className="pointer-events-none absolute inset-[2px] z-20 rounded-[23px] sm:rounded-[27px]"
               style={{
-                background:
-                  "linear-gradient(90deg, transparent 0%, rgba(218,224,232,0.52) 50%, transparent 100%)",
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-0 top-[14%] z-20 h-[32%] w-px"
-              style={{
-                background:
-                  "linear-gradient(180deg, transparent 0%, rgba(196,202,212,0.36) 50%, transparent 100%)",
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[16%] right-0 z-20 h-[26%] w-px"
-              style={{
-                background:
-                  "linear-gradient(180deg, transparent 0%, rgba(176,182,192,0.28) 50%, transparent 100%)",
-              }}
-            />
-            {/* Restrained specular top-edge reflection so smoked glass reads cleanly against pure #000000 */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(135deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.01) 30%, transparent 56%)",
+                border: "1px solid rgba(196,202,212,0.16)",
+                boxShadow: "inset 0 0 4px rgba(214,220,228,0.08)",
               }}
             />
 
-            <div className="relative z-10 flex flex-col p-5 sm:p-7 lg:p-8">
+            <div className="relative z-10 flex flex-col p-4 sm:p-7 lg:p-8">
               {/* TOP BAR */}
-              <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4 sm:gap-4 sm:pb-5">
                 <div className="flex items-baseline gap-2.5">
                   <span className="font-serif text-xl italic text-foreground">Vantage</span>
                   <span className="text-[9px] uppercase tracking-[0.34em] text-muted-foreground">
@@ -937,7 +918,7 @@ export function ExperienceSection() {
 
                 <nav
                   aria-label="Configurator sections"
-                  className="flex flex-wrap items-center gap-1 rounded-full border border-white/[0.09] bg-black/35 p-1 backdrop-blur-xl"
+                  className="order-3 flex w-full max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-white/[0.09] bg-black/35 p-1 backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:order-2 sm:w-auto sm:flex-wrap sm:overflow-visible"
                 >
                   {NAV_TABS.map(({ id, label }) => {
                     const active = activeTab === id;
@@ -947,7 +928,7 @@ export function ExperienceSection() {
                         type="button"
                         onClick={() => setActiveTab(id)}
                         aria-current={active ? "page" : undefined}
-                        className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[10px] uppercase tracking-[0.22em] transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:px-4 ${
+                        className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-[10px] uppercase tracking-[0.22em] transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:px-4 ${
                           active
                             ? "bg-white/[0.12] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
                             : "text-muted-foreground hover:text-foreground"
@@ -964,7 +945,7 @@ export function ExperienceSection() {
                   aria-label="Switch archive vehicle"
                   title="Switch archive vehicle"
                   onClick={() => setActiveTab(activeTab === "overview" ? "wheels" : "overview")}
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-foreground/85 transition-colors duration-300 hover:border-white/25 hover:bg-white/[0.1] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                  className="order-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-foreground/85 transition-colors duration-300 hover:border-white/25 hover:bg-white/[0.1] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:order-3"
                 >
                   <LayoutGrid className="h-4 w-4" strokeWidth={1.6} />
                 </button>
@@ -1407,7 +1388,7 @@ export function ExperienceSection() {
 
                 {/* RIGHT HERO VEHICLE STAGE */}
                 <div className="order-1 flex flex-col justify-between gap-4 lg:order-2">
-                  <div className="relative flex min-h-[270px] flex-1 items-center justify-center sm:min-h-[360px] lg:min-h-[430px]">
+                  <div className="relative flex min-h-[220px] flex-1 items-center justify-center sm:min-h-[360px] lg:min-h-[430px]">
                     {/* Subtle top-right alternate studio angle preview tile (mirrors Reference Image 1) */}
                     <button
                       type="button"
@@ -1472,7 +1453,7 @@ export function ExperienceSection() {
                   </div>
 
                   {/* BOTTOM BAR: View thumbnails + Selected spec summary + Price/Enquiry & Action */}
-                  <div className="relative flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+                  <div className="relative flex flex-col items-stretch gap-4 border-t border-white/[0.08] pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pt-5">
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-x-0 -top-px h-px transition-all duration-300"
@@ -1480,7 +1461,7 @@ export function ExperienceSection() {
                     />
                     {/* Small vehicle-view thumbnails */}
                     <div
-                      className="flex items-center gap-2.5"
+                      className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5 sm:overflow-visible sm:pb-0"
                       role="group"
                       aria-label="Vehicle camera views"
                     >
@@ -1494,13 +1475,13 @@ export function ExperienceSection() {
                             aria-label={view.label}
                             title={view.label}
                             onClick={() => setActiveViewIndex(idx)}
-                            className={`group relative cursor-pointer overflow-hidden rounded-xl border bg-black/80 p-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
+                            className={`group relative shrink-0 cursor-pointer overflow-hidden rounded-xl border bg-black/80 p-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver ${
                               active
                                 ? "border-silver/70 shadow-[0_0_20px_rgba(255,255,255,0.08)]"
                                 : "border-white/12 opacity-65 hover:border-white/30 hover:opacity-100"
                             }`}
                           >
-                            <div className="aspect-[16/10] w-16 overflow-hidden rounded-lg bg-black sm:w-20">
+                            <div className="aspect-[16/10] w-14 overflow-hidden rounded-lg bg-black sm:w-20">
                               <img
                                 src={view.image}
                                 alt={view.alt}
@@ -1516,8 +1497,8 @@ export function ExperienceSection() {
                     </div>
 
                     {/* Price / Enquiry area + primary action button */}
-                    <div className="flex items-center gap-5">
-                      <div className="text-right">
+                    <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
+                      <div className="text-left sm:text-right">
                         <p className="font-sans text-base font-medium tracking-tight text-foreground sm:text-lg">
                           By Enquiry
                         </p>
@@ -1528,7 +1509,7 @@ export function ExperienceSection() {
                       <button
                         type="button"
                         onClick={() => setShowEnquiry(true)}
-                        className="cursor-pointer rounded-full bg-foreground px-6 py-2.5 text-[10px] font-medium uppercase tracking-[0.24em] text-background transition-all duration-300 hover:bg-silver focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                        className="shrink-0 cursor-pointer rounded-full bg-foreground px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.24em] text-background transition-all duration-300 hover:bg-silver focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:px-6"
                       >
                         Enquire
                       </button>

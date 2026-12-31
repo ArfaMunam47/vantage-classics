@@ -13,6 +13,7 @@ import {
   Vector3,
   type BufferAttribute,
   type Group,
+  type MeshPhysicalMaterial,
   type Object3D,
 } from "three";
 import { peelWeight, revealMotion } from "@/lib/reveal";
@@ -332,17 +333,26 @@ export function CarCover() {
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 
+  const materialRef = useRef<MeshPhysicalMaterial>(null);
+
   useFrame(() => {
     const p = revealMotion.value;
+    const exit = smoothstep(0.68, 0.99, p);
+    const fade = 1 - smoothstep(0.76, 0.985, p);
     const cover = group.current;
     if (cover) {
-      cover.visible = p < 0.999;
-      cover.position.set(-0.85 * p, 0.06 * p, -0.95 * p);
-      cover.rotation.set(0.05 * p, -0.025 * p, 0.07 * p);
+      cover.visible = p < 0.996;
+      cover.position.set(-0.9 * p - 1.45 * exit, 0.06 * p + 0.12 * exit, -1.0 * p - 1.75 * exit);
+      cover.rotation.set(0.05 * p + 0.04 * exit, -0.025 * p, 0.07 * p + 0.05 * exit);
+    }
+
+    if (materialRef.current) {
+      materialRef.current.opacity = fade;
+      materialRef.current.depthWrite = fade > 0.55;
     }
 
     // Skip expensive per-vertex work when progress hasn't changed.
-    if (Math.abs(p - lastProgress.current) < 0.00025) return;
+    if (Math.abs(p - lastProgress.current) < 0.00008) return;
     lastProgress.current = p;
 
     const pos = geometry.getAttribute("position") as BufferAttribute;
@@ -390,6 +400,7 @@ export function CarCover() {
     <group ref={group}>
       <mesh geometry={geometry} castShadow receiveShadow>
         <meshPhysicalMaterial
+          ref={materialRef}
           map={clothTexture}
           color="#f1efea"
           roughness={0.62}
@@ -398,6 +409,8 @@ export function CarCover() {
           sheenRoughness={0.36}
           sheenColor="#ffffff"
           envMapIntensity={0.95}
+          transparent
+          opacity={1}
           side={DoubleSide}
         />
       </mesh>
