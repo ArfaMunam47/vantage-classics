@@ -185,7 +185,7 @@ const SHOWCASE_VEHICLES: readonly ShowcaseVehicle[] = [
     detailId: "col-chevrolet-corvette",
     maker: "Chevrolet",
     model: "Corvette Sting Ray",
-    ghostLabel: "STING RAY",
+    ghostLabel: "VETTE",
     variant: "Split-Window Coupé",
     year: "1963",
     origin: "Detroit",
@@ -571,6 +571,8 @@ export function ShowcaseSection() {
                 } ${getGhostSizeClass(vehicle.ghostLabel)}`}
                 style={{
                   fontFamily: EDITORIAL_SERIF_STACK,
+                  fontVariantNumeric: "lining-nums",
+                  fontFeatureSettings: '"lnum" 1',
                   opacity: isActive ? 1 : 0,
                   transform: `translate3d(${offset}px, 0, 0)`,
                   backgroundImage: `linear-gradient(180deg, rgba(${vehicle.floorBeamRgb}, 0.34) 0%, rgba(${vehicle.accentRgb}, 0.24) 48%, rgba(${vehicle.glowRgb}, 0.09) 82%, rgba(0,0,0,0) 100%)`,
@@ -848,7 +850,7 @@ export function ShowcaseSection() {
           <div
             role="tablist"
             aria-label="Studio Archive vehicles"
-            className="flex min-w-0 flex-1 items-center justify-start gap-2.5 overflow-x-auto py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-3 lg:justify-between"
+            className="flex min-w-0 flex-1 items-center justify-start gap-2.5 overflow-x-auto px-0.5 py-1.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-3 lg:justify-between"
           >
             {SHOWCASE_VEHICLES.map((vehicle, index) => {
               const isSelected = index === activeIndex;
@@ -861,41 +863,131 @@ export function ShowcaseSection() {
                   aria-label={`${index + 1}. ${vehicle.year} ${vehicle.maker} ${vehicle.model}`}
                   onClick={() => selectVehicle(index)}
                   data-cursor="hover"
-                  className={`group relative shrink-0 cursor-pointer overflow-hidden rounded-lg bg-[#0c0e11] p-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver lg:flex-1 ${
-                    isSelected ? "opacity-100" : "opacity-70 hover:opacity-100"
+                  className={`group relative shrink-0 cursor-pointer rounded-[10px] p-[1.5px] transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver lg:flex-1 ${
+                    isSelected ? "opacity-100" : "opacity-85 hover:opacity-100"
                   }`}
                   style={{
-                    border: `1px solid ${
-                      isSelected ? `rgba(${vehicle.accentRgb}, 0.82)` : "rgba(255,255,255,0.1)"
-                    }`,
-                    boxShadow: isSelected ? `0 0 22px rgba(${vehicle.glowRgb}, 0.48)` : "none",
+                    background: isSelected
+                      ? `linear-gradient(135deg, rgba(${vehicle.floorBeamRgb}, 0.98) 0%, rgba(${vehicle.accentRgb}, 0.45) 26%, rgba(${vehicle.glowRgb}, 0.88) 50%, rgba(${vehicle.accentRgb}, 0.55) 74%, rgba(${vehicle.floorBeamRgb}, 0.95) 100%)`
+                      : `linear-gradient(135deg, rgba(${vehicle.accentRgb}, 0.62) 0%, rgba(${vehicle.glowRgb}, 0.42) 32%, rgba(${vehicle.accentRgb}, 0.16) 50%, rgba(${vehicle.glowRgb}, 0.48) 68%, rgba(${vehicle.accentRgb}, 0.58) 100%)`,
+                    boxShadow: isSelected
+                      ? `0 0 0 1px rgba(${vehicle.accentRgb}, 0.25), 0 0 16px rgba(${vehicle.accentRgb}, 0.36), 0 6px 22px rgba(${vehicle.glowRgb}, 0.55)`
+                      : `0 0 10px rgba(${vehicle.glowRgb}, 0.32)`,
                   }}
                 >
+                  {/* Inner dark gallery cavity matching original total 4px padding */}
                   <div
-                    className="mx-auto aspect-[16/9] h-[44px] overflow-hidden rounded-[4px] sm:h-[54px] lg:h-[56px] lg:w-full lg:max-w-[136px] xl:h-[64px]"
+                    className="relative overflow-hidden rounded-[8.5px] bg-[#0c0e11] p-[2.5px]"
                     style={{
-                      background:
-                        "radial-gradient(ellipse 82% 72% at 50% 56%, rgba(255,255,255,0.12) 0%, rgba(16,18,22,0.95) 100%)",
+                      boxShadow: isSelected
+                        ? `inset 0 0 14px rgba(${vehicle.accentRgb}, 0.2), inset 0 1px 0 rgba(${vehicle.floorBeamRgb}, 0.28)`
+                        : `inset 0 0 10px rgba(${vehicle.glowRgb}, 0.22)`,
                     }}
                   >
-                    <img
-                      src={vehicle.image}
-                      alt={vehicle.model}
-                      draggable={false}
-                      className={`h-full w-full object-contain transition-transform duration-300 ${
-                        isSelected ? "scale-[1.05]" : "group-hover:scale-[1.04]"
+                    <div
+                      className="mx-auto aspect-[16/9] h-[44px] overflow-hidden rounded-[4px] sm:h-[54px] lg:h-[56px] lg:w-full lg:max-w-[136px] xl:h-[64px]"
+                      style={{
+                        background:
+                          "radial-gradient(ellipse 82% 72% at 50% 56%, rgba(255,255,255,0.12) 0%, rgba(16,18,22,0.95) 100%)",
+                      }}
+                    >
+                      <img
+                        src={vehicle.image}
+                        alt={vehicle.model}
+                        draggable={false}
+                        className={`h-full w-full object-contain transition-transform duration-300 ${
+                          isSelected ? "scale-[1.05]" : "group-hover:scale-[1.04]"
+                        }`}
+                        style={{
+                          transform: `translate3d(${vehicle.alignX}%, ${vehicle.alignY}%, 0)`,
+                        }}
+                      />
+                    </div>
+
+                    {/* Top-center specular hairline sheen matching vehicle color */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-4 top-0 h-px transition-opacity duration-300 ${
+                        isSelected ? "opacity-100" : "opacity-45 group-hover:opacity-90"
                       }`}
                       style={{
-                        transform: `translate3d(${vehicle.alignX}%, ${vehicle.alignY}%, 0)`,
+                        background: `linear-gradient(90deg, transparent 0%, rgba(${vehicle.floorBeamRgb}, 0.92) 50%, transparent 100%)`,
+                      }}
+                    />
+
+                    {/* Bottom luminous accent plinth beam matching vehicle color */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-2.5 bottom-0 transition-all duration-300 ${
+                        isSelected
+                          ? "h-[2px] opacity-100"
+                          : "h-[1.5px] opacity-55 group-hover:opacity-95"
+                      }`}
+                      style={{
+                        background: `linear-gradient(90deg, transparent 0%, rgba(${vehicle.accentRgb}, 0.72) 18%, rgb(${vehicle.floorBeamRgb}) 50%, rgba(${vehicle.accentRgb}, 0.72) 82%, transparent 100%)`,
+                        boxShadow: isSelected
+                          ? `0 0 10px rgba(${vehicle.accentRgb}, 0.85)`
+                          : "none",
                       }}
                     />
                   </div>
+
+                  {/* Machined L-shaped corner brackets echoing each car's color */}
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-2 bottom-0 h-[2px] transition-opacity duration-300 ${
-                      isSelected ? "opacity-100" : "opacity-0"
+                    className={`pointer-events-none absolute -left-[0.5px] -top-[0.5px] rounded-tl-[10px] border-l-[2px] border-t-[2px] transition-all duration-300 ${
+                      isSelected
+                        ? "h-3 w-3 opacity-100"
+                        : "h-2 w-2 opacity-75 group-hover:h-2.5 group-hover:w-2.5 group-hover:opacity-100"
                     }`}
-                    style={{ backgroundColor: `rgb(${vehicle.floorBeamRgb})` }}
+                    style={{
+                      borderColor: `rgb(${isSelected ? vehicle.floorBeamRgb : vehicle.accentRgb})`,
+                      filter: isSelected
+                        ? `drop-shadow(0 0 4px rgba(${vehicle.floorBeamRgb}, 0.75))`
+                        : "none",
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -right-[0.5px] -top-[0.5px] rounded-tr-[10px] border-r-[2px] border-t-[2px] transition-all duration-300 ${
+                      isSelected
+                        ? "h-3 w-3 opacity-100"
+                        : "h-2 w-2 opacity-75 group-hover:h-2.5 group-hover:w-2.5 group-hover:opacity-100"
+                    }`}
+                    style={{
+                      borderColor: `rgb(${isSelected ? vehicle.floorBeamRgb : vehicle.accentRgb})`,
+                      filter: isSelected
+                        ? `drop-shadow(0 0 4px rgba(${vehicle.floorBeamRgb}, 0.75))`
+                        : "none",
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -bottom-[0.5px] -left-[0.5px] rounded-bl-[10px] border-b-[2px] border-l-[2px] transition-all duration-300 ${
+                      isSelected
+                        ? "h-3 w-3 opacity-100"
+                        : "h-2 w-2 opacity-75 group-hover:h-2.5 group-hover:w-2.5 group-hover:opacity-100"
+                    }`}
+                    style={{
+                      borderColor: `rgb(${isSelected ? vehicle.floorBeamRgb : vehicle.accentRgb})`,
+                      filter: isSelected
+                        ? `drop-shadow(0 0 4px rgba(${vehicle.floorBeamRgb}, 0.75))`
+                        : "none",
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -bottom-[0.5px] -right-[0.5px] rounded-br-[10px] border-b-[2px] border-r-[2px] transition-all duration-300 ${
+                      isSelected
+                        ? "h-3 w-3 opacity-100"
+                        : "h-2 w-2 opacity-75 group-hover:h-2.5 group-hover:w-2.5 group-hover:opacity-100"
+                    }`}
+                    style={{
+                      borderColor: `rgb(${isSelected ? vehicle.floorBeamRgb : vehicle.accentRgb})`,
+                      filter: isSelected
+                        ? `drop-shadow(0 0 4px rgba(${vehicle.floorBeamRgb}, 0.75))`
+                        : "none",
+                    }}
                   />
                 </button>
               );

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Navigation } from "./Navigation";
 import { HeroTypography } from "./HeroTypography";
 import { RevealHint } from "./RevealHint";
@@ -13,19 +13,25 @@ const HeroExperience = lazy(() => import("./HeroExperience"));
  * lives behind the lazy boundary; SSR only ever sees this static shell.
  */
 export default function HeroStage() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const onSceneReady = useCallback(() => {
-    document
-      .querySelector("[data-hero-stage]")
-      ?.setAttribute("data-scene-ready", "true");
+    document.querySelector("[data-hero-stage]")?.setAttribute("data-scene-ready", "true");
   }, []);
 
   return (
     <div data-hero-stage className="relative h-full w-full overflow-hidden">
       {/* 3D cinematic studio */}
       <div className="absolute inset-0">
-        <Suspense fallback={null}>
-          <HeroExperience onSceneReady={onSceneReady} />
-        </Suspense>
+        {mounted ? (
+          <Suspense fallback={null}>
+            <HeroExperience onSceneReady={onSceneReady} />
+          </Suspense>
+        ) : null}
       </div>
 
       {/* Editorial overlays */}
