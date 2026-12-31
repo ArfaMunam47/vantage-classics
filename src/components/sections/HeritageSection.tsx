@@ -52,7 +52,7 @@ const PILLAR_CARDS: readonly PillarCard[] = [
       "radial-gradient(ellipse 85% 75% at 50% 42%, rgba(56, 134, 100, 0.22) 0%, rgba(18, 42, 32, 0.16) 55%, rgba(0, 0, 0, 0.08) 100%)",
     badgeClass: "border-[#4b9a75]/45 bg-[#0e1f17]/90 text-[#b7e2cc]",
     labelClass: "text-[#79be9c]",
-    valueClass: "text-[#ebf6ef]",
+    valueClass: "text-[#46a077] drop-shadow-[0_0_20px_rgba(58,138,102,0.3)]",
     eyebrowClass: "text-[#78bb9a]",
     actionAccentClass:
       "border-[#4b9a75]/42 bg-[#102119]/75 text-[#a9dcc3] group-hover:border-[#6ec29a]/75 group-hover:bg-[#173025]/90 group-hover:text-[#d9f3e6]",
@@ -95,7 +95,7 @@ const PILLAR_CARDS: readonly PillarCard[] = [
       "radial-gradient(ellipse 85% 75% at 50% 42%, rgba(72, 122, 182, 0.24) 0%, rgba(22, 36, 54, 0.16) 55%, rgba(0, 0, 0, 0.08) 100%)",
     badgeClass: "border-[#5d8ec7]/45 bg-[#111c2b]/90 text-[#c2d8f2]",
     labelClass: "text-[#84aedc]",
-    valueClass: "text-[#eaf2fc]",
+    valueClass: "text-[#5790cf] drop-shadow-[0_0_20px_rgba(74,126,188,0.3)]",
     eyebrowClass: "text-[#82acd9]",
     actionAccentClass:
       "border-[#5d8ec7]/42 bg-[#121e2e]/75 text-[#b5d0ee] group-hover:border-[#85b4ea]/75 group-hover:bg-[#192b42]/90 group-hover:text-[#e1eefb]",
@@ -138,7 +138,7 @@ const PILLAR_CARDS: readonly PillarCard[] = [
       "radial-gradient(ellipse 85% 75% at 50% 42%, rgba(184, 106, 62, 0.22) 0%, rgba(52, 28, 16, 0.16) 55%, rgba(0, 0, 0, 0.08) 100%)",
     badgeClass: "border-[#c27747]/45 bg-[#26160d]/90 text-[#edd0b8]",
     labelClass: "text-[#d99d72]",
-    valueClass: "text-[#f9efe7]",
+    valueClass: "text-[#c87a46] drop-shadow-[0_0_20px_rgba(184,106,62,0.3)]",
     eyebrowClass: "text-[#d69b70]",
     actionAccentClass:
       "border-[#c27747]/42 bg-[#26160d]/75 text-[#e6c3a6] group-hover:border-[#e09866]/75 group-hover:bg-[#361f12]/90 group-hover:text-[#f8e4d2]",

@@ -29,16 +29,6 @@ const VEHICLES = [
     alt: "Silver early Porsche 911 in a dark automotive studio",
   },
   {
-    id: "300sl-gullwing",
-    name: "300 SL",
-    maker: "Mercedes-Benz",
-    year: "1954",
-    image: mercedesImage,
-    description:
-      "A grand-touring shape remembered for its sculpted bodywork and unmistakable gullwing profile.",
-    alt: "Silver Mercedes-Benz 300 SL in a dark automotive studio",
-  },
-  {
     id: "camaro-ss",
     name: "Camaro SS",
     maker: "Chevrolet",
@@ -47,6 +37,18 @@ const VEHICLES = [
     description:
       "A first-generation American coupe with a crisp stance and a character all its own.",
     alt: "Burgundy 1967 Chevrolet Camaro SS in a dark automotive studio",
+    flipX: true,
+  },
+  {
+    id: "300sl-gullwing",
+    name: "300 SL",
+    maker: "Mercedes-Benz",
+    year: "1954",
+    image: mercedesImage,
+    description:
+      "A grand-touring shape remembered for its sculpted bodywork and unmistakable gullwing profile.",
+    alt: "Silver Mercedes-Benz 300 SL in a dark automotive studio",
+    flipX: true,
   },
 ] as const;
 
@@ -174,12 +176,14 @@ export function CollectionSection() {
                 aria-current={active ? "true" : undefined}
               >
                 <div className="overflow-hidden">
-                  <img
-                    src={vehicle.image}
-                    alt={vehicle.alt}
-                    className="aspect-[3/2] w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
-                    loading={index === 0 ? "eager" : "lazy"}
-                  />
+                  <div className={"flipX" in vehicle && vehicle.flipX ? "-scale-x-100" : undefined}>
+                    <img
+                      src={vehicle.image}
+                      alt={vehicle.alt}
+                      className="aspect-[3/2] w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
+                      loading={index === 0 ? "eager" : "lazy"}
+                    />
+                  </div>
                 </div>
                 <div className="flex flex-col gap-5 p-5 md:p-7">
                   <div className="flex items-start justify-between gap-5">

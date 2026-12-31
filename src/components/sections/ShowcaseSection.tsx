@@ -1,25 +1,36 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import db5Studio from "@/assets/images/showcase_db5_void_1797630275620.jpg";
-import etypeStudio from "@/assets/images/showcase_etype_void_1797630276815.jpg";
-import lussoStudio from "@/assets/images/showcase_lusso_void_1797630278125.jpg";
-import porscheRsStudio from "@/assets/images/showcase_911rs_left_1797630277110.jpg";
-import mercedes300slStudio from "@/assets/images/showcase_300sl_1797630259518.jpg";
-import gt40Studio from "@/assets/images/showcase_gt40_1797630258117.jpg";
-import corvetteStudio from "@/assets/images/showcase_corvette_1797630259519.jpg";
+import db5Cutout from "@/assets/images/showcase_cutouts/db5.png";
+import etypeCutout from "@/assets/images/showcase_cutouts/etype.png";
+import lussoCutout from "@/assets/images/showcase_cutouts/lusso.png";
+import porscheRsCutout from "@/assets/images/showcase_cutouts/911rs.png";
+import mercedes300slCutout from "@/assets/images/showcase_cutouts/300sl.png";
+import gt40Cutout from "@/assets/images/showcase_cutouts/gt40.png";
+import corvetteCutout from "@/assets/images/showcase_cutouts/corvette.png";
 
 interface ShowcaseVehicle {
   readonly id: string;
+  readonly detailId: string;
   readonly maker: string;
   readonly model: string;
+  readonly ghostLabel: string;
   readonly variant: string;
   readonly year: string;
   readonly origin: string;
   readonly engine: string;
   readonly power: string;
+  readonly category: string;
+  /** Full-resolution 1376x768 transparent RGBA foreground cutout with untouched original RGB pixels. */
   readonly image: string;
   readonly alt: string;
   readonly description: string;
-  /** Percentage offset inside the 1376x768 frame to lock center X and tire baseline Y. */
+  /** Independent background lighting theme per vehicle (RGB triplets — never applied to the car itself). */
+  readonly accentRgb: string;
+  readonly glowRgb: string;
+  readonly floorBeamRgb: string;
+  readonly bgTintRgb: string;
+  /** Percentage offset inside the 1376x768 frame to lock horizontal center and tire baseline Y. */
   readonly alignX: number;
   readonly alignY: number;
 }
@@ -27,166 +38,205 @@ interface ShowcaseVehicle {
 const SHOWCASE_VEHICLES: readonly ShowcaseVehicle[] = [
   {
     id: "aston-martin-db5",
+    detailId: "col-aston-db5",
     maker: "Aston Martin",
     model: "DB5",
+    ghostLabel: "DB5",
     variant: "Vantage Coupé",
     year: "1964",
     origin: "Newport Pagnell",
     engine: "4.0L Inline-6",
     power: "282 bhp",
-    image: db5Studio,
-    alt: "Birch silver 1964 Aston Martin DB5 coupé in side profile against a pure black studio backdrop",
+    category: "Heritage",
+    image: db5Cutout,
+    alt: "Birch silver 1964 Aston Martin DB5 coupé in side profile inside a midnight charcoal and champagne-silver automotive studio",
     description:
       "Hand-formed Touring Superleggera aluminum bodywork paired with the quiet authority of an all-alloy straight-six.",
-    alignX: -1.74,
-    alignY: 0.65,
+    // Deep midnight charcoal & graphite black with muted champagne-silver & warm-white studio lighting
+    accentRgb: "208, 198, 182",
+    glowRgb: "64, 66, 72",
+    floorBeamRgb: "234, 227, 214",
+    bgTintRgb: "18, 19, 22",
+    alignX: -1.34,
+    alignY: -7.16,
   },
   {
     id: "jaguar-e-type",
+    detailId: "col-jaguar-etype",
     maker: "Jaguar",
     model: "E-Type",
+    ghostLabel: "E-TYPE",
     variant: "Series 1 Fixed Head",
     year: "1961",
     origin: "Coventry",
     engine: "3.8L Inline-6",
     power: "265 bhp",
-    image: etypeStudio,
-    alt: "Gunmetal grey 1961 Jaguar E-Type Series 1 coupé in side profile against a pure black studio backdrop",
+    category: "Aerodynamics",
+    image: etypeCutout,
+    alt: "Opalescent silver-blue 1961 Jaguar E-Type Series 1 coupé in side profile inside a midnight navy blue automotive gallery",
     description:
       "Sculpted by aerodynamic mathematics rather than ornament, its long bonnet remains one of motoring's purest forms.",
-    alignX: 0.07,
-    alignY: -4.04,
+    // Midnight Navy Blue + cool blue highlights
+    accentRgb: "130, 178, 236",
+    glowRgb: "24, 58, 118",
+    floorBeamRgb: "184, 214, 248",
+    bgTintRgb: "7, 14, 28",
+    alignX: -0.22,
+    alignY: -5.73,
   },
   {
     id: "ferrari-250-gt-lusso",
+    detailId: "col-ferrari-lusso",
     maker: "Ferrari",
     model: "250 GT Lusso",
+    ghostLabel: "250 GT",
     variant: "Berlinetta",
     year: "1963",
     origin: "Maranello",
     engine: "3.0L Colombo V12",
     power: "240 bhp",
-    image: lussoStudio,
-    alt: "Obsidian black 1963 Ferrari 250 GT Lusso in side profile against a pure black studio backdrop",
+    category: "Exclusivity",
+    image: lussoCutout,
+    alt: "Obsidian black 1963 Ferrari 250 GT Lusso in side profile inside a deep burgundy automotive gallery",
     description:
       "The final evolution of the 250 GT road line—delicate glasshouse proportions draped over a Colombo V12 chassis.",
-    alignX: -0.29,
-    alignY: 1.69,
+    // Deep Burgundy + sophisticated wine-red illumination
+    accentRgb: "212, 128, 144",
+    glowRgb: "108, 26, 44",
+    floorBeamRgb: "238, 182, 192",
+    bgTintRgb: "26, 7, 12",
+    alignX: -0.4,
+    alignY: -1.69,
   },
   {
     id: "porsche-911-carrera-rs",
+    detailId: "col-porsche-911rs",
     maker: "Porsche",
     model: "911 Carrera RS",
+    ghostLabel: "911 RS",
     variant: "2.7 Touring",
     year: "1973",
     origin: "Stuttgart",
     engine: "2.7L Flat-6",
     power: "210 bhp",
-    image: porscheRsStudio,
-    alt: "Slate graphite 1973 Porsche 911 Carrera RS 2.7 in side profile against a pure black studio backdrop",
+    category: "Homologation",
+    image: porscheRsCutout,
+    alt: "Slate graphite 1973 Porsche 911 Carrera RS 2.7 in side profile inside a charcoal graphite gallery with silver light",
     description:
       "Built for homologation and stripped to the essentials—clean stance, ducktail profile, and air-cooled precision.",
+    // Charcoal Graphite + subtle silver highlights
+    accentRgb: "202, 210, 220",
+    glowRgb: "82, 90, 104",
+    floorBeamRgb: "232, 238, 244",
+    bgTintRgb: "16, 18, 22",
     alignX: -1.09,
     alignY: 1.04,
   },
   {
     id: "mercedes-benz-300-sl",
+    detailId: "col-mercedes-300sl",
     maker: "Mercedes-Benz",
     model: "300 SL",
+    ghostLabel: "300 SL",
     variant: "Gullwing Coupé",
     year: "1955",
     origin: "Stuttgart",
     engine: "3.0L Inline-6",
     power: "215 bhp",
-    image: mercedes300slStudio,
-    alt: "Silver 1955 Mercedes-Benz 300 SL Gullwing coupé in side profile against a pure black studio backdrop",
+    category: "Lineage",
+    image: mercedes300slCutout,
+    alt: "Silver 1955 Mercedes-Benz 300 SL Gullwing coupé in side profile inside a warm champagne automotive gallery",
     description:
       "A tubular spaceframe road car born directly from grand prix engineering, defined by its arched roofline and side strakes.",
-    alignX: -1.09,
-    alignY: -1.82,
+    // Warm Champagne + muted golden illumination
+    accentRgb: "220, 194, 146",
+    glowRgb: "112, 86, 44",
+    floorBeamRgb: "242, 224, 186",
+    bgTintRgb: "24, 18, 9",
+    alignX: -1.85,
+    alignY: 1.95,
   },
   {
     id: "ford-gt40-mk2",
+    detailId: "col-ford-gt40",
     maker: "Ford",
     model: "GT40 Mk II",
+    ghostLabel: "GT40",
     variant: "Endurance Coupé",
     year: "1966",
     origin: "Dearborn / Slough",
     engine: "7.0L V8",
     power: "485 bhp",
-    image: gt40Studio,
-    alt: "Midnight slate 1966 Ford GT40 Mk II in side profile against a pure black studio backdrop",
+    category: "Endurance",
+    image: gt40Cutout,
+    alt: "Midnight slate 1966 Ford GT40 Mk II in side profile inside a dark titanium metallic automotive gallery",
     description:
       "Purpose-built around a forty-inch roofline to conquer twenty-four-hour endurance racing at unwavering velocity.",
-    alignX: -0.36,
-    alignY: 2.86,
+    // Dark Titanium + metallic slate-grey highlights
+    accentRgb: "164, 184, 204",
+    glowRgb: "54, 68, 86",
+    floorBeamRgb: "208, 220, 232",
+    bgTintRgb: "11, 15, 21",
+    alignX: -0.04,
+    alignY: -4.69,
   },
   {
     id: "corvette-sting-ray",
+    detailId: "col-chevrolet-corvette",
     maker: "Chevrolet",
     model: "Corvette Sting Ray",
+    ghostLabel: "STING RAY",
     variant: "Split-Window Coupé",
     year: "1963",
     origin: "Detroit",
     engine: "5.4L Small-Block V8",
     power: "360 bhp",
-    image: corvetteStudio,
-    alt: "Satin silver-grey 1963 Chevrolet Corvette Sting Ray split-window coupé in side profile against a pure black studio backdrop",
+    category: "Icon",
+    image: corvetteCutout,
+    alt: "Satin silver-grey 1963 Chevrolet Corvette Sting Ray split-window coupé in side profile inside a deep midnight purple gallery",
     description:
       "A single-year fastback study of tapered fenders and crisp center creases that became an enduring American benchmark.",
-    alignX: -0.73,
-    alignY: -0.39,
+    // Deep Midnight Purple + restrained violet illumination
+    accentRgb: "184, 152, 228",
+    glowRgb: "74, 42, 118",
+    floorBeamRgb: "218, 196, 244",
+    bgTintRgb: "16, 9, 26",
+    alignX: -0.84,
+    alignY: -8.46,
   },
 ];
 
-/**
- * Clean isolation mask locked tightly to the shared tire contact plane
- * so baked-in studio floor reflections dissolve cleanly into pure #000000
- * with zero shadow or floor glow beneath any vehicle.
- */
-const ISOLATED_CAR_MASK_STYLE = {
-  maskImage:
-    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 73.6%, transparent 74.8%)",
-  maskComposite: "intersect",
-  WebkitMaskImage:
-    "linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 18%, #000 73.6%, transparent 74.8%)",
-  WebkitMaskComposite: "source-in",
-} as const;
+/** Bold editorial high-contrast serif loaded strictly for the Studio Archive display typography. */
+const EDITORIAL_FONT_ID = "vc-studio-archive-editorial-font";
+const EDITORIAL_FONT_HREF =
+  "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap";
+const EDITORIAL_SERIF_STACK = '"Playfair Display", "Bodoni MT", "Didot", Georgia, serif';
+
+/** Shared hero vehicle frame width scaled smoothly against viewport height so everything fits one desktop screen. */
+const HERO_FRAME_CLASS =
+  "aspect-[1376/768] w-[min(96vw,600px)] sm:w-[min(88vw,820px)] lg:w-[min(65vw,1060px,106svh)] xl:w-[min(67vw,1160px,112svh)]";
+
+/** Padding offset keeping the vehicle and display title optically balanced alongside the right-hand info panel. */
+const DESKTOP_STAGE_OFFSET_CLASS = "lg:pr-[16vw] xl:pr-[14vw]";
+
+function getGhostSizeClass(label: string): string {
+  if (label.length >= 8) {
+    return "text-[17.5vw] sm:text-[15.5vw] lg:text-[min(13.5vw,23svh)] xl:text-[min(14.5vw,24.5svh)]";
+  }
+  if (label.length >= 5) {
+    return "text-[23vw] sm:text-[20.5vw] lg:text-[min(18.5vw,30svh)] xl:text-[min(19.5vw,32svh)]";
+  }
+  if (label.length === 4) {
+    return "text-[28vw] sm:text-[24vw] lg:text-[min(22.5vw,35svh)] xl:text-[min(24vw,37svh)]";
+  }
+  return "text-[33vw] sm:text-[29vw] lg:text-[min(26vw,40svh)] xl:text-[min(27.5vw,42.5svh)]";
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function getStageMetrics(viewportWidth: number, viewportHeight: number) {
-  if (viewportWidth < 640) {
-    const slideW = Math.min(viewportWidth * 0.94, 540, viewportHeight * 1.14);
-    return {
-      slideW,
-      stepX: slideW * 1.06,
-      radiusZ: 170,
-      liftY: 12,
-      maxTiltY: 9,
-    };
-  }
-  if (viewportWidth < 1024) {
-    const slideW = Math.min(viewportWidth * 0.84, 840, viewportHeight * 1.12);
-    return {
-      slideW,
-      stepX: slideW * 1.04,
-      radiusZ: 250,
-      liftY: 18,
-      maxTiltY: 12,
-    };
-  }
-  const slideW = Math.min(viewportWidth * 0.74, 1200, viewportHeight * 1.16);
-  return {
-    slideW,
-    stepX: slideW * 1.02,
-    radiusZ: 340,
-    liftY: 22,
-    maxTiltY: 14,
-  };
-}
+type StagePhase = "idle" | "exiting" | "entering";
 
 export function ShowcaseSection() {
   const count = SHOWCASE_VEHICLES.length;
@@ -194,120 +244,47 @@ export function ShowcaseSection() {
 
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const titleWrapRef = useRef<HTMLDivElement>(null);
-  const captionRef = useRef<HTMLParagraphElement>(null);
+  const heritageWrapRef = useRef<HTMLDivElement>(null);
 
-  const activeIndexRef = useRef(0);
-  const metricsRef = useRef(getStageMetrics(1280, 800));
   const reducedMotionRef = useRef(false);
-  const rafRef = useRef(0);
-  const lastNowRef = useRef(0);
-  const scheduleFrameRef = useRef<() => void>(() => {});
+  const transitionTimerRef = useRef(0);
+  const enterRafRef = useRef(0);
+  const pendingIndexRef = useRef(0);
+  const activeIndexRef = useRef(0);
+  const wheelLockRef = useRef(0);
 
-  // Strictly linear, clamped manual exploration state (no loop, no auto-drift, no momentum).
-  const stateRef = useRef({
-    pos: 0,
-    target: 0,
-  });
-
-  // Pointer drag state (direct mouse click-and-drag + touch swipe).
   const dragRef = useRef({
     active: false,
     pointerId: -1,
-    pointerType: "",
     startX: 0,
     startY: 0,
-    startTarget: 0,
     lockedHorizontal: false,
   });
 
+  // `activeIndex` drives theme, lighting, typography, info panel, counter, and active thumbnail immediately.
+  // `displayedIndex` swaps strictly after the outgoing vehicle fades completely away.
   const [activeIndex, setActiveIndex] = useState(0);
+  const [displayedIndex, setDisplayedIndex] = useState(0);
+  const [stagePhase, setStagePhase] = useState<StagePhase>("idle");
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [isDragging, setIsDragging] = useState(false);
 
   const activeVehicle = SHOWCASE_VEHICLES[activeIndex] ?? SHOWCASE_VEHICLES[0]!;
+  const displayedVehicle = SHOWCASE_VEHICLES[displayedIndex] ?? SHOWCASE_VEHICLES[0]!;
   const formattedIndex = String(activeIndex + 1).padStart(2, "0");
   const formattedTotal = String(count).padStart(2, "0");
 
-  const syncActiveMetadata = useCallback(
-    (nextIdx: number) => {
-      const clamped = clamp(nextIdx, 0, maxIndex);
-      if (clamped === activeIndexRef.current) return;
-      activeIndexRef.current = clamped;
-      setActiveIndex(clamped);
-
-      if (!reducedMotionRef.current) {
-        titleWrapRef.current?.animate?.(
-          [
-            { opacity: 0.25, transform: "translate3d(0, 5px, 0)" },
-            { opacity: 1, transform: "translate3d(0, 0, 0)" },
-          ],
-          { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-        );
-        captionRef.current?.animate?.([{ opacity: 0.25 }, { opacity: 1 }], {
-          duration: 420,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        });
-      }
-    },
-    [maxIndex],
-  );
-
-  const renderSequence = useCallback(
-    (pos: number) => {
-      const { slideW, stepX, radiusZ, liftY, maxTiltY } = metricsRef.current;
-      const reduced = reducedMotionRef.current;
-
-      for (let i = 0; i < count; i++) {
-        const node = slideRefs.current[i];
-        if (!node) continue;
-
-        // Strict linear sequence: generous spacing with zero overlap or wrapping.
-        const diff = i - pos;
-        const absDiff = Math.abs(diff);
-
-        node.style.width = `${slideW.toFixed(1)}px`;
-
-        if (absDiff > 1.85) {
-          node.style.visibility = "hidden";
-          node.style.opacity = "0";
-          node.style.zIndex = "0";
-          node.style.filter = "none";
-          continue;
-        }
-
-        const depthFactor = Math.min(2, absDiff);
-        const focus = Math.max(0, 1 - absDiff);
-        const tx = diff * stepX;
-        const tz = reduced ? 0 : -depthFactor * radiusZ * 0.55;
-        const ty = reduced ? 0 : -Math.pow(depthFactor, 1.15) * liftY;
-        const rotY = reduced ? 0 : -clamp(diff, -1, 1) * maxTiltY;
-        // Hero scaling: spotlight car commands the frame at 1.14 while neighbors recede to 0.78 / 0.62.
-        const scale = reduced
-          ? 0.92 + 0.14 * focus
-          : absDiff <= 1
-            ? 0.78 + 0.36 * focus * focus
-            : Math.max(0.62, 0.78 - (absDiff - 1) * 0.16);
-
-        const opacity =
-          absDiff <= 1 ? 1 - absDiff * 0.5 : Math.max(0, 0.5 * (1 - (absDiff - 1) / 0.85));
-
-        // Subtle optical depth-of-field: featured car stays razor-sharp, distant cars soften gently.
-        const blurPx = reduced || absDiff <= 0.08 ? 0 : Math.min(3, (absDiff - 0.08) * 2.3);
-        const zIndex = Math.round(100 - absDiff * 30);
-
-        node.style.visibility = opacity > 0.005 ? "visible" : "hidden";
-        node.style.opacity = opacity.toFixed(4);
-        node.style.zIndex = String(zIndex);
-        node.style.filter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : "none";
-        node.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px), 0) perspective(1450px) translateZ(${tz.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-      }
-    },
-    [count],
-  );
-
-  // Preload/decode images, measure stage, and prepare on-demand settled rendering loop.
+  // Load bold editorial serif font and preload/decode all 7 transparent foreground PNG cutouts.
   useEffect(() => {
+    if (!document.getElementById(EDITORIAL_FONT_ID)) {
+      const link = document.createElement("link");
+      link.id = EDITORIAL_FONT_ID;
+      link.rel = "stylesheet";
+      link.href = EDITORIAL_FONT_HREF;
+      document.head.appendChild(link);
+    }
+
     for (const vehicle of SHOWCASE_VEHICLES) {
       const preload = new Image();
       preload.decoding = "sync";
@@ -321,77 +298,71 @@ export function ShowcaseSection() {
     reducedMotionRef.current = mq.matches;
     const onMotionChange = (event: MediaQueryListEvent) => {
       reducedMotionRef.current = event.matches;
-      renderSequence(stateRef.current.pos);
     };
     mq.addEventListener("change", onMotionChange);
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastNowRef.current) / 1000));
-      lastNowRef.current = now;
-
-      const state = stateRef.current;
-      const target = clamp(state.target, 0, maxIndex);
-      state.target = target;
-
-      if (reducedMotionRef.current) {
-        state.pos = target;
-      } else {
-        // Tight critically-damped interpolation with zero overshoot or post-stop coasting.
-        const ease = 1 - Math.exp(-22 * dt);
-        state.pos += (target - state.pos) * ease;
-      }
-
-      const settled = Math.abs(target - state.pos) < 0.0004;
-      if (settled) {
-        state.pos = target;
-      }
-
-      renderSequence(state.pos);
-      syncActiveMetadata(Math.round(state.pos));
-
-      if (!settled) {
-        rafRef.current = window.requestAnimationFrame(tick);
-      } else {
-        rafRef.current = 0;
-      }
-    };
-
-    const scheduleFrame = () => {
-      if (rafRef.current !== 0) return;
-      lastNowRef.current = performance.now();
-      rafRef.current = window.requestAnimationFrame(tick);
-    };
-    scheduleFrameRef.current = scheduleFrame;
-
-    const updateMetrics = () => {
-      const stage = stageRef.current;
-      const vw = stage?.clientWidth || window.innerWidth;
-      const vh = window.innerHeight;
-      metricsRef.current = getStageMetrics(vw, vh);
-      renderSequence(stateRef.current.pos);
-    };
-
-    updateMetrics();
-
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined" && stageRef.current) {
-      ro = new ResizeObserver(updateMetrics);
-      ro.observe(stageRef.current);
-    }
-    window.addEventListener("resize", updateMetrics, { passive: true });
-
     return () => {
-      if (rafRef.current !== 0) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = 0;
-      }
-      ro?.disconnect();
-      window.removeEventListener("resize", updateMetrics);
+      window.clearTimeout(transitionTimerRef.current);
+      window.cancelAnimationFrame(enterRafRef.current);
       mq.removeEventListener("change", onMotionChange);
     };
-  }, [maxIndex, renderSequence, syncActiveMetadata]);
+  }, []);
 
-  // Keyboard step support (strictly clamped).
+  const selectVehicle = useCallback(
+    (nextRaw: number) => {
+      const next = clamp(nextRaw, 0, maxIndex);
+      if (next === activeIndexRef.current && next === pendingIndexRef.current) return;
+
+      const moveDir: 1 | -1 = next >= activeIndexRef.current ? 1 : -1;
+      activeIndexRef.current = next;
+      pendingIndexRef.current = next;
+      setDirection(moveDir);
+      setActiveIndex(next);
+
+      if (!reducedMotionRef.current) {
+        titleWrapRef.current?.animate?.(
+          [
+            { opacity: 0.25, transform: "translate3d(0, 6px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" },
+          ],
+          { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+        heritageWrapRef.current?.animate?.(
+          [
+            { opacity: 0.22, transform: "translate3d(0, 8px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" },
+          ],
+          { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
+
+      window.clearTimeout(transitionTimerRef.current);
+      window.cancelAnimationFrame(enterRafRef.current);
+
+      if (reducedMotionRef.current) {
+        setDisplayedIndex(next);
+        setStagePhase("idle");
+        return;
+      }
+
+      setStagePhase("exiting");
+
+      transitionTimerRef.current = window.setTimeout(() => {
+        const target = pendingIndexRef.current;
+        setDisplayedIndex(target);
+        setStagePhase("entering");
+
+        enterRafRef.current = window.requestAnimationFrame(() => {
+          enterRafRef.current = window.requestAnimationFrame(() => {
+            setStagePhase("idle");
+          });
+        });
+      }, 240);
+    },
+    [maxIndex],
+  );
+
+  // Keyboard ArrowLeft / ArrowRight navigation.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -418,66 +389,43 @@ export function ShowcaseSection() {
       if (!hasFocusInside && !isCenteredInView) return;
 
       event.preventDefault();
-      const base = Math.round(stateRef.current.target);
-      stateRef.current.target = clamp(
-        event.key === "ArrowRight" ? base + 1 : base - 1,
-        0,
-        maxIndex,
-      );
-      scheduleFrameRef.current();
+      selectVehicle(activeIndexRef.current + (event.key === "ArrowRight" ? 1 : -1));
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [maxIndex]);
+  }, [selectVehicle]);
 
-  // Horizontal trackpad / mouse-wheel swipe support without blocking vertical scroll.
+  // Horizontal trackpad / mouse-wheel swipe support.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    let snapTimer = 0;
 
     const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 1) {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 18) {
         return;
       }
       event.preventDefault();
-      const stepPx = Math.max(220, metricsRef.current.slideW * 0.65);
-      stateRef.current.target = clamp(stateRef.current.target + event.deltaX / stepPx, 0, maxIndex);
-      scheduleFrameRef.current();
-
-      window.clearTimeout(snapTimer);
-      snapTimer = window.setTimeout(() => {
-        stateRef.current.target = clamp(Math.round(stateRef.current.target), 0, maxIndex);
-        scheduleFrameRef.current();
-      }, 180);
+      const now = performance.now();
+      if (now - wheelLockRef.current < 420) return;
+      wheelLockRef.current = now;
+      selectVehicle(activeIndexRef.current + (event.deltaX > 0 ? 1 : -1));
     };
 
     stage.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      window.clearTimeout(snapTimer);
-      stage.removeEventListener("wheel", onWheel);
-    };
-  }, [maxIndex]);
+    return () => stage.removeEventListener("wheel", onWheel);
+  }, [selectVehicle]);
 
-  /**
-   * Direct manual cursor click-and-drag & touch swipe control:
-   * - Clicking and dragging horizontally with the mouse cursor immediately moves the cars.
-   * - Releasing gently settles onto the nearest classic so the car stays cleanly centered.
-   */
+  // Direct pointer drag / swipe switching.
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-
     dragRef.current = {
       active: true,
       pointerId: event.pointerId,
-      pointerType: event.pointerType,
       startX: event.clientX,
       startY: event.clientY,
-      startTarget: stateRef.current.target,
       lockedHorizontal: event.pointerType === "mouse",
     };
-
     if (event.pointerType === "mouse") {
       setIsDragging(true);
       try {
@@ -491,46 +439,28 @@ export function ShowcaseSection() {
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) return;
-
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-
     if (!drag.lockedHorizontal) {
-      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
         drag.active = false;
         return;
       }
-      if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy)) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
         drag.lockedHorizontal = true;
         setIsDragging(true);
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          // Ignore synthetic event errors
-        }
-      } else {
-        return;
       }
     }
-
-    const stepPx = Math.max(190, metricsRef.current.slideW * 0.56);
-    const nextTarget = clamp(drag.startTarget - dx / stepPx, 0, maxIndex);
-    stateRef.current.target = nextTarget;
-    scheduleFrameRef.current();
   };
 
   const finishPointerDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) return;
 
-    const delta = stateRef.current.target - drag.startTarget;
-    const startRounded = Math.round(drag.startTarget);
-    let snapped = Math.round(stateRef.current.target);
-    if (snapped === startRounded && Math.abs(delta) > 0.14) {
-      snapped = startRounded + (delta > 0 ? 1 : -1);
+    const dx = event.clientX - drag.startX;
+    if (drag.lockedHorizontal && Math.abs(dx) >= 48) {
+      selectVehicle(activeIndexRef.current + (dx < 0 ? 1 : -1));
     }
-    stateRef.current.target = clamp(snapped, 0, maxIndex);
-    scheduleFrameRef.current();
 
     drag.active = false;
     drag.lockedHorizontal = false;
@@ -545,127 +475,450 @@ export function ShowcaseSection() {
     }
   };
 
+  const carTransitionStyle =
+    stagePhase === "exiting"
+      ? {
+          opacity: 0,
+          transform: `translate3d(${direction > 0 ? -24 : 24}px, 0, 0)`,
+          transition: "opacity 230ms cubic-bezier(0.4, 0, 1, 1), transform 230ms ease-in",
+        }
+      : stagePhase === "entering"
+        ? {
+            opacity: 0,
+            transform: `translate3d(${direction > 0 ? 24 : -24}px, 0, 0)`,
+            transition: "none",
+          }
+        : {
+            opacity: 1,
+            transform: "translate3d(0, 0, 0)",
+            transition:
+              "opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 540ms cubic-bezier(0.22, 1, 0.36, 1)",
+          };
+
   return (
     <section
       id="showcase"
       ref={sectionRef}
       tabIndex={0}
       aria-roledescription="carousel"
-      aria-label="Vantage Classics Studio Archive 3D vehicle exploration"
-      className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip bg-[#000000] py-12 text-foreground focus-visible:outline-none md:py-14"
+      aria-label="Vantage Classics Studio Archive exhibition"
+      className="relative isolate flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip bg-[#000000] py-7 text-foreground focus-visible:outline-none sm:py-8 lg:h-[100svh] lg:min-h-[680px] lg:max-h-[1080px] lg:overflow-hidden lg:py-6 xl:py-7"
     >
-      {/* Top editorial title block — synchronized smoothly with the featured vehicle */}
-      <header className="relative z-30 mx-auto w-full max-w-[1440px] px-6 md:px-12">
-        <p className="text-[10px] uppercase tracking-[0.32em] text-muted-foreground">
-          STUDIO ARCHIVE
-        </p>
-        <div ref={titleWrapRef} className="mt-3 will-change-[opacity,transform]">
-          <h2
-            id="showcase-title"
-            className="font-sans text-3xl leading-[1.06] font-light uppercase tracking-[0.02em] text-foreground sm:text-4xl md:text-5xl"
-          >
-            <span className="text-foreground/80">{activeVehicle.maker}</span>{" "}
-            <span className="font-serif font-normal normal-case italic text-silver">
-              {activeVehicle.model}
-            </span>
-          </h2>
-          <p className="mt-2.5 text-[10px] leading-relaxed uppercase tracking-[0.16em] text-muted-foreground sm:leading-normal sm:tracking-[0.26em]">
-            {activeVehicle.year} <span className="mx-1.5 text-silver/40">·</span>{" "}
-            {activeVehicle.variant} <span className="mx-1.5 text-silver/40">·</span>{" "}
-            {activeVehicle.engine} <span className="mx-1.5 text-silver/40">·</span>{" "}
-            {activeVehicle.power} <span className="mx-1.5 text-silver/40">·</span>{" "}
-            {activeVehicle.origin}
-          </p>
-        </div>
-      </header>
-
-      {/* Manual linear 3D gallery stage — click and drag directly with cursor */}
-      <div
-        ref={stageRef}
-        onDragStart={(event) => event.preventDefault()}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishPointerDrag}
-        onPointerCancel={finishPointerDrag}
-        data-cursor="hover"
-        style={{ touchAction: "pan-y" }}
-        className={`relative z-20 my-2 flex min-h-[280px] w-full flex-1 select-none items-center justify-center overflow-hidden bg-transparent sm:min-h-[360px] md:min-h-[440px] ${
-          isDragging ? "cursor-grabbing" : "cursor-grab"
-        }`}
-      >
-        <div className="absolute inset-0 bg-transparent">
-          {SHOWCASE_VEHICLES.map((vehicle, index) => (
+      {/* LAYER 1: Independent studio background atmosphere & lighting (never affects the vehicle layer) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        {SHOWCASE_VEHICLES.map((vehicle, index) => {
+          const isActive = index === activeIndex;
+          return (
             <div
-              key={vehicle.id}
-              ref={(el) => {
-                slideRefs.current[index] = el;
-              }}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${index + 1} of ${count}: ${vehicle.year} ${vehicle.maker} ${vehicle.model}`}
-              aria-hidden={index !== activeIndex}
-              className="pointer-events-none absolute top-1/2 left-1/2 aspect-[1376/768] w-[min(94vw,540px,114svh)] select-none bg-transparent will-change-[transform,opacity] sm:w-[min(84vw,840px,112svh)] lg:w-[min(74vw,1200px,116svh)]"
-              style={{
-                transformOrigin: "50% 56%",
-                mixBlendMode: "lighten",
-                opacity: index === 0 ? 1 : index === 1 ? 0.5 : 0,
-                visibility: index <= 1 ? "visible" : "hidden",
-                zIndex: index === 0 ? 100 : 70,
-                filter: index === 1 ? "blur(2.1px)" : "none",
-                transform:
-                  index === 0
-                    ? "translate3d(-50%, -50%, 0) scale(1.14)"
-                    : "translate3d(-50%, -50%, 0) scale(0.78)",
-                backfaceVisibility: "hidden",
-              }}
+              key={`atmo-${vehicle.id}`}
+              className="absolute inset-0 transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{ opacity: isActive ? 1 : 0 }}
             >
-              {/* Isolated vehicle floating purely against #000000 with zero shadow or floor glow */}
+              {/* Deep studio wall tone */}
               <div
-                className="relative z-10 h-full w-full overflow-hidden bg-transparent"
-                style={ISOLATED_CAR_MASK_STYLE}
-              >
-                <img
-                  src={vehicle.image}
-                  alt={vehicle.alt}
-                  draggable={false}
-                  loading="eager"
-                  decoding="sync"
-                  fetchPriority="high"
-                  className="h-full w-full select-none object-contain"
-                  style={{
-                    transform: `translate3d(${vehicle.alignX}%, ${vehicle.alignY}%, 0)`,
-                    filter: "contrast(1.08) brightness(1.03) saturate(1.05)",
-                  }}
-                />
-              </div>
+                className="absolute inset-0"
+                style={{
+                  background: `radial-gradient(ellipse 96% 86% at 44% 52%, rgba(${vehicle.bgTintRgb}, 0.96) 0%, rgba(${vehicle.bgTintRgb}, 0.42) 56%, rgba(0,0,0,1) 100%)`,
+                }}
+              />
+              {/* Soft metallic studio backdrop illumination */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `radial-gradient(ellipse 64% 52% at 42% 46%, rgba(${vehicle.glowRgb}, 0.42) 0%, rgba(${vehicle.glowRgb}, 0.14) 48%, rgba(0,0,0,0) 78%)`,
+                }}
+              />
+              {/* Subtle directional warm/accent floor-sweep light entering from the left */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `radial-gradient(ellipse 36% 10% at 24% 66.5%, rgba(${vehicle.floorBeamRgb}, 0.18) 0%, rgba(${vehicle.accentRgb}, 0.08) 44%, rgba(0,0,0,0) 80%)`,
+                }}
+              />
+              {/* Wide reflective floor horizon glow */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `radial-gradient(ellipse 72% 18% at 42% 76%, rgba(${vehicle.glowRgb}, 0.34) 0%, rgba(${vehicle.accentRgb}, 0.08) 48%, rgba(0,0,0,0) 82%)`,
+                }}
+              />
             </div>
-          ))}
+          );
+        })}
+
+        {/* Dark perimeter vignette preserving an exclusive gallery frame */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 90% 80% at 46% 52%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.82) 100%)",
+          }}
+        />
+
+        {/* LAYER 2: Bold, oversized editorial serif model typography positioned behind the vehicle */}
+        <div
+          className={`pointer-events-none absolute inset-x-0 top-[42%] flex -translate-y-1/2 items-center justify-center select-none overflow-hidden text-center ${DESKTOP_STAGE_OFFSET_CLASS}`}
+        >
+          {SHOWCASE_VEHICLES.map((vehicle, index) => {
+            const isActive = index === activeIndex;
+            const offset = index < activeIndex ? -28 : index > activeIndex ? 28 : 0;
+            return (
+              <span
+                key={`ghost-${vehicle.id}`}
+                aria-hidden="true"
+                className={`block whitespace-nowrap font-bold italic leading-[0.86] tracking-[0.02em] transition-all duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  isActive ? "relative" : "pointer-events-none absolute inset-0"
+                } ${getGhostSizeClass(vehicle.ghostLabel)}`}
+                style={{
+                  fontFamily: EDITORIAL_SERIF_STACK,
+                  opacity: isActive ? 1 : 0,
+                  transform: `translate3d(${offset}px, 0, 0)`,
+                  backgroundImage: `linear-gradient(180deg, rgba(${vehicle.floorBeamRgb}, 0.34) 0%, rgba(${vehicle.accentRgb}, 0.24) 48%, rgba(${vehicle.glowRgb}, 0.09) 82%, rgba(0,0,0,0) 100%)`,
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  color: "transparent",
+                }}
+              >
+                {vehicle.ghostLabel}
+              </span>
+            );
+          })}
         </div>
       </div>
 
-      {/* Minimal footer — description + quiet Explore / drag cue & numeric index */}
-      <footer className="relative z-30 mx-auto w-full max-w-[1440px] px-6 md:px-12">
-        <div className="flex flex-col gap-5 border-t border-border/50 pt-5 sm:flex-row sm:items-end sm:justify-between">
-          <p
-            ref={captionRef}
-            className="max-w-lg text-xs leading-6 text-muted-foreground will-change-[opacity] sm:text-sm"
-          >
-            {activeVehicle.description}
-          </p>
-
-          <div className="flex shrink-0 items-center gap-5">
+      {/* Top-left automotive identity + minimal top-right circular pagination */}
+      <header className="relative z-30 mx-auto flex w-full max-w-[1440px] shrink-0 items-start justify-between gap-6 px-6 md:px-12">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-4">
+            <p className="text-[11px] font-medium uppercase tracking-[0.34em] text-[#c8d0cc]">
+              Studio Archive
+            </p>
             <span
-              className={`text-[10px] uppercase tracking-[0.34em] transition-colors duration-500 ${
-                isDragging ? "text-foreground/95" : "text-silver/60"
-              }`}
-            >
-              {isDragging ? "Dragging" : "Explore"}
-            </span>
-            <span className="h-px w-6 bg-white/20" aria-hidden="true" />
-            <span className="text-[10px] tabular-nums uppercase tracking-[0.28em] text-muted-foreground">
-              {formattedIndex} <span className="text-silver/40">/</span> {formattedTotal}
-            </span>
+              aria-hidden="true"
+              className="hidden h-px w-28 transition-colors duration-700 sm:block"
+              style={{
+                background: `linear-gradient(90deg, rgba(${activeVehicle.accentRgb}, 0.45), rgba(${activeVehicle.accentRgb}, 0.05))`,
+              }}
+            />
           </div>
+
+          <div ref={titleWrapRef} className="mt-1.5 will-change-[opacity,transform]">
+            <h2
+              id="showcase-title"
+              className="font-sans text-3xl leading-[1.02] font-light uppercase tracking-[0.06em] text-[#f5f7f6] sm:text-4xl md:text-[46px] lg:text-[52px] xl:text-[56px]"
+            >
+              <span>{activeVehicle.maker}</span>{" "}
+              <span
+                className="font-serif font-normal normal-case italic tracking-[0.01em] transition-colors duration-700"
+                style={{ color: `rgb(${activeVehicle.floorBeamRgb})` }}
+              >
+                {activeVehicle.model}
+              </span>
+            </h2>
+            <p className="mt-2 text-[10px] font-medium leading-relaxed uppercase tracking-[0.18em] text-[#b8c1bd] sm:text-[11px] sm:leading-normal sm:tracking-[0.26em]">
+              <span>{activeVehicle.year}</span>
+              <span
+                className="mx-2.5 transition-colors duration-700"
+                style={{ color: `rgba(${activeVehicle.accentRgb}, 0.72)` }}
+                aria-hidden="true"
+              >
+                ·
+              </span>
+              <span>{activeVehicle.variant}</span>
+              <span
+                className="mx-2.5 transition-colors duration-700"
+                style={{ color: `rgba(${activeVehicle.accentRgb}, 0.72)` }}
+                aria-hidden="true"
+              >
+                ·
+              </span>
+              <span>{activeVehicle.engine}</span>
+              <span
+                className="mx-2.5 transition-colors duration-700"
+                style={{ color: `rgba(${activeVehicle.accentRgb}, 0.72)` }}
+                aria-hidden="true"
+              >
+                ·
+              </span>
+              <span>{activeVehicle.power}</span>
+              <span
+                className="mx-2.5 transition-colors duration-700"
+                style={{ color: `rgba(${activeVehicle.accentRgb}, 0.72)` }}
+                aria-hidden="true"
+              >
+                ·
+              </span>
+              <span>{activeVehicle.origin}</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Clean top-right circular prev / counter / next stepper (desktop) */}
+        <div className="hidden shrink-0 items-center gap-3.5 pt-1.5 md:flex">
+          <button
+            type="button"
+            onClick={() => selectVehicle(activeIndex - 1)}
+            disabled={activeIndex === 0}
+            aria-label="Previous exhibit"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-black/45 text-[#e6ece9] transition-all duration-300 hover:border-white/45 hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
+          </button>
+          <span className="min-w-[60px] text-center text-[12px] font-medium tabular-nums tracking-[0.22em] text-[#e6ece9]">
+            {formattedIndex}{" "}
+            <span style={{ color: `rgba(${activeVehicle.accentRgb}, 0.72)` }}>/</span>{" "}
+            {formattedTotal}
+          </span>
+          <button
+            type="button"
+            onClick={() => selectVehicle(activeIndex + 1)}
+            disabled={activeIndex === maxIndex}
+            aria-label="Next exhibit"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-black/45 text-[#e6ece9] transition-all duration-300 hover:border-white/45 hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+          >
+            <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+          </button>
+        </div>
+      </header>
+
+      {/* Main exhibition area */}
+      <div className="relative my-1 flex min-h-0 w-full flex-1 flex-col justify-center">
+        {/* Left-edge vertical exhibition counter (desktop) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-6 top-1/2 z-30 hidden -translate-y-1/2 items-center gap-3 xl:left-12 xl:flex"
+        >
+          <span
+            className="h-14 w-[1.5px] transition-colors duration-700"
+            style={{ backgroundColor: `rgba(${activeVehicle.accentRgb}, 0.56)` }}
+          />
+          <div className="leading-tight">
+            <p
+              className="font-sans text-[19px] font-medium tabular-nums tracking-[0.06em] transition-colors duration-700"
+              style={{ color: `rgb(${activeVehicle.floorBeamRgb})` }}
+            >
+              {formattedIndex}
+            </p>
+            <p className="mt-1 text-[10px] font-medium tabular-nums tracking-[0.2em] text-[#98a49e]">
+              / {formattedTotal}
+            </p>
+          </div>
+        </div>
+
+        <div
+          ref={stageRef}
+          onDragStart={(event) => event.preventDefault()}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishPointerDrag}
+          onPointerCancel={finishPointerDrag}
+          data-cursor="hover"
+          style={{ touchAction: "pan-y" }}
+          className={`relative flex min-h-[240px] w-full flex-1 select-none items-center justify-center bg-transparent sm:min-h-[340px] lg:min-h-0 ${DESKTOP_STAGE_OFFSET_CLASS} ${
+            isDragging ? "cursor-grabbing" : "cursor-grab"
+          }`}
+        >
+          {/* Single active exhibit frame: independent floor ring/shadow + isolated opaque foreground vehicle */}
+          <div className={`relative ${HERO_FRAME_CLASS}`}>
+            {/* FLOOR LAYER (z-0): Delicate elliptical gallery plinth + grounded contact shadow beneath the tires */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[-7%] top-[76%] z-0 -translate-y-1/2"
+            >
+              {/* Soft reflective floor glow tinted to the active vehicle */}
+              <div
+                className="mx-auto h-24 w-[108%] rounded-[50%] blur-2xl transition-[background] duration-[900ms] ease-out sm:h-28"
+                style={{
+                  background: `radial-gradient(ellipse 54% 52% at 50% 50%, rgba(${activeVehicle.glowRgb}, 0.4) 0%, rgba(${activeVehicle.accentRgb}, 0.1) 44%, rgba(0,0,0,0) 78%)`,
+                }}
+              />
+              {/* Delicate elliptical studio ring seated cleanly beneath and around the tires */}
+              <div
+                className="pointer-events-none absolute left-1/2 top-[50%] h-[58%] w-[96%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] transition-[box-shadow,border-color] duration-[900ms] ease-out"
+                style={{
+                  border: `1px solid rgba(${activeVehicle.accentRgb}, 0.28)`,
+                  background: `radial-gradient(ellipse 52% 48% at 50% 50%, rgba(${activeVehicle.glowRgb}, 0.16) 0%, rgba(0,0,0,0.48) 72%, rgba(0,0,0,0) 100%)`,
+                  boxShadow: `0 0 18px rgba(${activeVehicle.glowRgb}, 0.24)`,
+                }}
+              />
+              {/* Whisper-thin inner echo arc */}
+              <div
+                className="pointer-events-none absolute left-1/2 top-[50%] h-[42%] w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] transition-[border-color] duration-[900ms] ease-out"
+                style={{
+                  border: `1px solid rgba(${activeVehicle.accentRgb}, 0.08)`,
+                }}
+              />
+              {/* Subtle independent realistic ground shadow directly under the vehicle chassis & tires */}
+              <div
+                className="pointer-events-none absolute left-1/2 top-[43%] h-[20%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] blur-sm"
+                style={{
+                  background:
+                    "radial-gradient(ellipse 52% 54% at 50% 50%, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.52) 60%, rgba(0,0,0,0) 100%)",
+                }}
+              />
+            </div>
+
+            {/* FOREGROUND VEHICLE LAYER (z-10): 100% independent transparent PNG cutout — zero blend mode, zero filter, zero overlay */}
+            <div
+              key={displayedVehicle.id}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${displayedIndex + 1} of ${count}: ${displayedVehicle.year} ${displayedVehicle.maker} ${displayedVehicle.model}`}
+              data-exhibit-vehicle={displayedVehicle.id}
+              className="pointer-events-none absolute inset-0 z-10 bg-transparent will-change-[opacity,transform]"
+              style={carTransitionStyle}
+            >
+              <img
+                src={displayedVehicle.image}
+                alt={displayedVehicle.alt}
+                draggable={false}
+                loading="eager"
+                decoding="sync"
+                fetchPriority="high"
+                className="h-full w-full select-none object-contain"
+                style={{
+                  transform: `translate3d(${displayedVehicle.alignX}%, ${displayedVehicle.alignY}%, 0)`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Right-side refined vehicle information panel */}
+        <aside
+          aria-label="Vehicle information"
+          className="relative z-30 mx-auto mt-5 w-full max-w-[1440px] px-6 md:px-12 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-1/2 lg:mt-0 lg:-translate-y-1/2"
+        >
+          <div
+            ref={heritageWrapRef}
+            className="will-change-[opacity,transform] lg:pointer-events-auto lg:ml-auto lg:w-[248px] xl:w-[278px]"
+          >
+            <span
+              aria-hidden="true"
+              className="block h-[2px] w-9 transition-colors duration-700"
+              style={{ backgroundColor: `rgb(${activeVehicle.accentRgb})` }}
+            />
+            <h3 className="mt-4 font-sans text-[19px] font-medium uppercase tracking-[0.26em] text-[#f4f7f5]">
+              {activeVehicle.category}
+            </h3>
+
+            <p className="mt-3.5 max-w-md text-[13.5px] leading-[1.72] text-[#b4bdb9]">
+              {activeVehicle.description}
+            </p>
+
+            <div className="mt-6">
+              <Link
+                to="/vehicle/$vehicleId"
+                params={{ vehicleId: activeVehicle.detailId }}
+                data-cursor="hover"
+                className="group inline-flex min-h-[42px] cursor-pointer items-center gap-3 rounded-full border px-6 py-2.5 text-[10.5px] font-medium uppercase tracking-[0.26em] text-[#eff5f2] transition-all duration-300 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver"
+                style={{
+                  borderColor: `rgba(${activeVehicle.accentRgb}, 0.52)`,
+                  boxShadow: `0 0 18px rgba(${activeVehicle.glowRgb}, 0.22)`,
+                }}
+              >
+                <span>Explore Details</span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
+                  style={{ color: `rgb(${activeVehicle.floorBeamRgb})` }}
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Bottom 7-vehicle museum thumbnail gallery */}
+      <footer className="relative z-30 mx-auto w-full max-w-[1440px] shrink-0 px-6 md:px-12">
+        <div
+          className="flex items-center gap-2.5 border-t pt-3.5 transition-colors duration-700 sm:gap-3.5 sm:pt-4"
+          style={{ borderColor: `rgba(${activeVehicle.accentRgb}, 0.14)` }}
+        >
+          <button
+            type="button"
+            onClick={() => selectVehicle(activeIndex - 1)}
+            disabled={activeIndex === 0}
+            aria-label="Previous vehicle"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-black/55 text-[#e6ece9] transition-all duration-300 hover:border-white/45 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:h-10 sm:w-10"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
+          </button>
+
+          <div
+            role="tablist"
+            aria-label="Studio Archive vehicles"
+            className="flex min-w-0 flex-1 items-center justify-start gap-2.5 overflow-x-auto py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-3 lg:justify-between"
+          >
+            {SHOWCASE_VEHICLES.map((vehicle, index) => {
+              const isSelected = index === activeIndex;
+              return (
+                <button
+                  key={`thumb-${vehicle.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-label={`${index + 1}. ${vehicle.year} ${vehicle.maker} ${vehicle.model}`}
+                  onClick={() => selectVehicle(index)}
+                  data-cursor="hover"
+                  className={`group relative shrink-0 cursor-pointer overflow-hidden rounded-lg bg-[#0c0e11] p-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver lg:flex-1 ${
+                    isSelected ? "opacity-100" : "opacity-70 hover:opacity-100"
+                  }`}
+                  style={{
+                    border: `1px solid ${
+                      isSelected ? `rgba(${vehicle.accentRgb}, 0.82)` : "rgba(255,255,255,0.1)"
+                    }`,
+                    boxShadow: isSelected ? `0 0 22px rgba(${vehicle.glowRgb}, 0.48)` : "none",
+                  }}
+                >
+                  <div
+                    className="mx-auto aspect-[16/9] h-[44px] overflow-hidden rounded-[4px] sm:h-[54px] lg:h-[56px] lg:w-full lg:max-w-[136px] xl:h-[64px]"
+                    style={{
+                      background:
+                        "radial-gradient(ellipse 82% 72% at 50% 56%, rgba(255,255,255,0.12) 0%, rgba(16,18,22,0.95) 100%)",
+                    }}
+                  >
+                    <img
+                      src={vehicle.image}
+                      alt={vehicle.model}
+                      draggable={false}
+                      className={`h-full w-full object-contain transition-transform duration-300 ${
+                        isSelected ? "scale-[1.05]" : "group-hover:scale-[1.04]"
+                      }`}
+                      style={{
+                        transform: `translate3d(${vehicle.alignX}%, ${vehicle.alignY}%, 0)`,
+                      }}
+                    />
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-2 bottom-0 h-[2px] transition-opacity duration-300 ${
+                      isSelected ? "opacity-100" : "opacity-0"
+                    }`}
+                    style={{ backgroundColor: `rgb(${vehicle.floorBeamRgb})` }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => selectVehicle(activeIndex + 1)}
+            disabled={activeIndex === maxIndex}
+            aria-label="Next vehicle"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-black/55 text-[#e6ece9] transition-all duration-300 hover:border-white/45 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-silver sm:h-10 sm:w-10"
+          >
+            <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+          </button>
+        </div>
+
+        {/* Mobile counter row */}
+        <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium uppercase tracking-[0.28em] text-[#9aa6a0] md:hidden">
+          <span>{isDragging ? "Switching" : activeVehicle.model}</span>
+          <span className="tabular-nums text-[#e6ece9]">
+            {formattedIndex} / {formattedTotal}
+          </span>
         </div>
       </footer>
     </section>
